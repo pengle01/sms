@@ -975,7 +975,8 @@
     "beforeTestDate": "Grading opens on the day of the test.",
     "reportK9": "«Test results» report (K9)",
     "readOnlyDeputy": "View only — you see the grades of your homegroups' students.",
-    "noGrade": "No grade"
+    "noGrade": "No grade",
+    "colRemarks": "Remarks"
   },
   "myTests": {
     "title": "My Tests",

@@ -4,7 +4,7 @@ import { useTransition, useState } from "react";
 import { toast } from "sonner";
 import { saveTestGrades } from "./actions";
 import { Loader2 } from "lucide-react";
-import { GRADE_MIN, GRADE_MAX, isValidGradeValue } from "@/lib/grades";
+import { GRADE_MIN, GRADE_MAX, TEST_REMARK_MAX, isValidGradeValue } from "@/lib/grades";
 
 type Student = {
   id: string;
@@ -12,6 +12,7 @@ type Student = {
   /** Αρ. Μητρώου */
   registryNo: string;
   existingValue: string;
+  existingNotes: string;
 };
 
 export function GradeForm({
@@ -30,6 +31,7 @@ export function GradeForm({
     colStudent: string;
     colRegistry: string;
     colScore: string;
+    colRemarks: string;
     invalidGrade: string;
   };
   /** Read-only before the test date — grading opens on the day of the test. */
@@ -37,6 +39,9 @@ export function GradeForm({
 }) {
   const [values, setValues] = useState<Record<string, string>>(
     Object.fromEntries(students.map((s) => [s.id, s.existingValue]))
+  );
+  const [notes, setNotes] = useState<Record<string, string>>(
+    Object.fromEntries(students.map((s) => [s.id, s.existingNotes]))
   );
   const [isPending, startTransition] = useTransition();
 
@@ -55,7 +60,7 @@ export function GradeForm({
     startTransition(async () => {
       const result = await saveTestGrades(
         testId,
-        students.map((s) => ({ studentId: s.id, value: values[s.id] ?? "" }))
+        students.map((s) => ({ studentId: s.id, value: values[s.id] ?? "", notes: notes[s.id] ?? "" }))
       );
       if (result.success) {
         toast.success(labels.saved);
@@ -68,7 +73,7 @@ export function GradeForm({
   return (
     <div className="space-y-4">
       <div className="overflow-x-auto rounded-xl border border-slate-100">
-        <table className="w-full text-sm min-w-[520px]">
+        <table className="w-full text-sm min-w-[760px]">
           <thead>
             <tr className="border-b border-slate-100 bg-slate-50/60">
               <th className="text-left px-5 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wide w-32">
@@ -79,6 +84,9 @@ export function GradeForm({
               </th>
               <th className="text-left px-5 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wide w-36">
                 {labels.colScore}
+              </th>
+              <th className="text-left px-5 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wide">
+                {labels.colRemarks}
               </th>
             </tr>
           </thead>
@@ -98,6 +106,17 @@ export function GradeForm({
                     disabled={locked}
                     onChange={(e) => setValues((v) => ({ ...v, [s.id]: e.target.value }))}
                     className="w-24 rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-900 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100 disabled:bg-slate-50 disabled:text-slate-400"
+                  />
+                </td>
+                <td className="px-5 py-3">
+                  <textarea
+                    rows={1}
+                    maxLength={TEST_REMARK_MAX}
+                    value={notes[s.id] ?? ""}
+                    disabled={locked}
+                    aria-label={`${labels.colRemarks} — ${s.name}`}
+                    onChange={(e) => setNotes((n) => ({ ...n, [s.id]: e.target.value }))}
+                    className="field-sizing-content block w-full min-w-56 max-h-40 resize-y rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-900 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100 disabled:bg-slate-50 disabled:text-slate-400"
                   />
                 </td>
               </tr>

@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
   parseGradePeriod,
+  normalizeTestRemark,
+  TEST_REMARK_MAX,
   isGradePeriod,
   isValidGradeValue,
   parseGradeInput,
@@ -112,5 +114,25 @@ describe("gradeSchoolYear", () => {
 
   it("uses the UTC start date, so a midnight start is not shifted into the previous year", () => {
     expect(gradeSchoolYear({ yearStart: new Date("2025-01-01T00:00:00Z") })).toBe("2025-2026");
+  });
+});
+
+describe("normalizeTestRemark", () => {
+  it("treats empty and whitespace-only input as no remark", () => {
+    expect(normalizeTestRemark("")).toEqual({ ok: true, notes: null });
+    expect(normalizeTestRemark("   \n ")).toEqual({ ok: true, notes: null });
+    expect(normalizeTestRemark(null)).toEqual({ ok: true, notes: null });
+  });
+
+  it("trims and normalises line endings", () => {
+    expect(normalizeTestRemark("  Καλή προσπάθεια\r\nΠρόσεξε τις πράξεις ")).toEqual({
+      ok: true,
+      notes: "Καλή προσπάθεια\nΠρόσεξε τις πράξεις",
+    });
+  });
+
+  it("accepts a remark at the limit and rejects one over it", () => {
+    expect(normalizeTestRemark("α".repeat(TEST_REMARK_MAX)).ok).toBe(true);
+    expect(normalizeTestRemark("α".repeat(TEST_REMARK_MAX + 1))).toEqual({ ok: false, error: "tooLong" });
   });
 });

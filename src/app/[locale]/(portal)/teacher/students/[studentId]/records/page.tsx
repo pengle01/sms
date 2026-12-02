@@ -163,6 +163,7 @@ export default async function StudentRecordsPage({
           select: {
             id: true,
             value: true,
+            notes: true,
             testSchedule: {
               select: { date: true, type: true, course: { select: { nameEl: true, name: true } } },
             },
@@ -368,10 +369,13 @@ export default async function StudentRecordsPage({
                   const value = g.value != null ? Number(g.value) : null;
                   const course = g.testSchedule.course.nameEl || g.testSchedule.course.name;
                   return (
-                    <li key={g.id} className="flex items-center justify-between gap-3 rounded-lg border border-slate-100 px-3 py-1.5 text-sm">
+                    <li key={g.id} className="flex items-start justify-between gap-3 rounded-lg border border-slate-100 px-3 py-1.5 text-sm">
                       <div className="min-w-0">
                         <span className="font-medium text-slate-700">{fmtDisplayDate(g.testSchedule.date)}</span>
                         <span className="text-slate-500"> · {course}</span>
+                        {g.notes && (
+                          <p className="text-xs text-slate-500 whitespace-pre-wrap">{g.notes}</p>
+                        )}
                       </div>
                       {value == null ? (
                         <span className="text-[11px] font-medium px-1.5 py-0.5 rounded border text-slate-400 bg-slate-50 border-slate-200 flex-shrink-0">

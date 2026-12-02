@@ -61,11 +61,11 @@ export default async function StudentTestsPage({
       : Promise.resolve([]),
     db.testGrade.findMany({
       where: { studentId: student.id },
-      select: { testScheduleId: true, value: true },
+      select: { testScheduleId: true, value: true, notes: true },
     }),
   ]);
 
-  const gradeMap = new Map(gradeRows.map((g) => [g.testScheduleId, g.value]));
+  const gradeMap = new Map(gradeRows.map((g) => [g.testScheduleId, g]));
 
   const suggestions = suggestionList(tests.map((row) => row.course.name));
   const visible = tests.filter((row) => matchesSearch(row.course.name, query));
@@ -135,7 +135,9 @@ export default async function StudentTestsPage({
           </thead>
           <tbody className="divide-y divide-slate-50">
             {rows.map((row) => {
-              const grade = gradeMap.get(row.id);
+              const graded = gradeMap.get(row.id);
+              const grade = graded?.value;
+              const remark = graded?.notes;
               return (
                 <tr key={row.id} className="hover:bg-slate-50">
                   <td className="px-5 py-3 font-medium text-slate-900">{formatDate(row.date)}</td>
@@ -149,6 +151,9 @@ export default async function StudentTestsPage({
                       </span>
                     ) : (
                       <span className="text-slate-300">—</span>
+                    )}
+                    {remark && (
+                      <p className="mt-1 max-w-xs text-xs text-slate-500 whitespace-pre-wrap">{remark}</p>
                     )}
                   </td>
                 </tr>

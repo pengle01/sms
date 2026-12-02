@@ -57,12 +57,12 @@ export default async function ParentChildTestsPage({
     canSeeGrades
       ? db.testGrade.findMany({
           where: { studentId: student.id },
-          select: { testScheduleId: true, value: true },
+          select: { testScheduleId: true, value: true, notes: true },
         })
       : Promise.resolve([]),
   ]);
 
-  const gradeMap = new Map(gradeRows.map((g) => [g.testScheduleId, g.value]));
+  const gradeMap = new Map(gradeRows.map((g) => [g.testScheduleId, g]));
   const upcoming = tests.filter((row) => row.date >= today);
   // Past tests newest-first — the latest marks on top
   const past = tests.filter((row) => row.date < today).reverse();
@@ -153,7 +153,9 @@ export default async function ParentChildTestsPage({
                 </thead>
                 <tbody className="divide-y divide-slate-50">
                   {past.map((row) => {
-                    const grade = gradeMap.get(row.id);
+                    const graded = gradeMap.get(row.id);
+                    const grade = graded?.value;
+                    const remark = graded?.notes;
                     return (
                       <tr key={row.id} className="hover:bg-slate-50">
                         <td className="px-5 py-3 font-medium text-slate-900">{formatDate(row.date)}</td>
@@ -168,6 +170,9 @@ export default async function ParentChildTestsPage({
                               </span>
                             ) : (
                               <span className="text-slate-300">—</span>
+                            )}
+                            {remark && (
+                              <p className="mt-1 max-w-xs text-xs text-slate-500 whitespace-pre-wrap">{remark}</p>
                             )}
                           </td>
                         )}

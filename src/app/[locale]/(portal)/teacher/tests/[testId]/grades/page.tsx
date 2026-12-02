@@ -138,11 +138,13 @@ export default async function TestGradesPage({
                 <th className="px-5 py-3">{t("colRegistry")}</th>
                 <th className="px-5 py-3">{t("colStudent")}</th>
                 <th className="px-5 py-3">{t("colScore")}</th>
+                <th className="px-5 py-3">{t("colRemarks")}</th>
               </tr>
             </thead>
             <tbody>
               {students.map((s) => {
                 const v = gradeMap.get(s.id)?.value;
+                const remark = gradeMap.get(s.id)?.notes;
                 const n = v != null ? Number(v) : null;
                 return (
                   <tr key={s.id} className="border-b border-slate-50 last:border-0">
@@ -151,6 +153,7 @@ export default async function TestGradesPage({
                     <td className={cn("px-5 py-2.5 font-medium", n == null ? "text-slate-400" : n < GRADE_PASS ? "text-red-600" : "text-slate-900")}>
                       {n == null ? t("noGrade") : n}
                     </td>
+                    <td className="px-5 py-2.5 text-slate-600 whitespace-pre-wrap">{remark || "—"}</td>
                   </tr>
                 );
               })}
@@ -169,6 +172,7 @@ export default async function TestGradesPage({
               name: s.user?.name ?? s.id,
               registryNo: s.studentId,
               existingValue: g?.value != null ? String(Number(g.value)) : "",
+              existingNotes: g?.notes ?? "",
             };
           })}
           labels={{
@@ -177,6 +181,7 @@ export default async function TestGradesPage({
             colStudent: t("colStudent"),
             colRegistry: t("colRegistry"),
             colScore: t("colScore"),
+            colRemarks: t("colRemarks"),
             invalidGrade: t("invalidGrade"),
           }}
         />

@@ -34,6 +34,18 @@ export function isValidGradeValue(n: number, min: number = GRADE_MIN): boolean {
   return Number.isFinite(n) && n >= min && n <= GRADE_MAX;
 }
 
+/** Longest «Παρατηρήσεις» a teacher may leave on one student's test. */
+export const TEST_REMARK_MAX = 500;
+
+export type TestRemark = { ok: true; notes: string | null } | { ok: false; error: "tooLong" };
+
+/** Trim a test remark; empty means "no remark" (stored as null). */
+export function normalizeTestRemark(raw: string | null | undefined): TestRemark {
+  const notes = (raw ?? "").replace(/\r\n/g, "\n").trim();
+  if (notes.length > TEST_REMARK_MAX) return { ok: false, error: "tooLong" };
+  return { ok: true, notes: notes === "" ? null : notes };
+}
+
 /** A grade is passing at or above the pass mark. */
 export function isPassing(v: number): boolean {
   return v >= GRADE_PASS;
