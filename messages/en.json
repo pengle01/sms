@@ -329,7 +329,8 @@
     "removeFile": "Remove attachment",
     "keepFile": "Keep attachment",
     "transcription": "Transcription",
-    "transcriptionClassRoom": "class: room {room}"
+    "transcriptionClassRoom": "class: room {room}",
+    "transcriptionTeacher": "teacher: {teacher}"
   },
   "attendance": {
     "title": "Attendance",

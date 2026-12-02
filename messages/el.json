@@ -329,7 +329,8 @@
     "removeFile": "Αφαίρεση συνημμένου",
     "keepFile": "Επαναφορά συνημμένου",
     "transcription": "Μεταγραφή",
-    "transcriptionClassRoom": "τμήμα: αίθ. {room}"
+    "transcriptionClassRoom": "τμήμα: αίθ. {room}",
+    "transcriptionTeacher": "διδάσκων/ουσα: {teacher}"
   },
   "attendance": {
     "title": "Απουσίες",

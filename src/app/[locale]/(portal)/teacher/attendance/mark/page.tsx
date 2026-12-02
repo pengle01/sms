@@ -484,7 +484,7 @@ export default async function TeacherMarkAttendancePage({
           <p className="text-sm font-semibold text-sky-900 flex items-center gap-2">
             <PenLine className="w-4 h-4" />
             {t("transcriptionOf", {
-              teacher: transcription.test.staff.user?.name ?? transcription.test.staff.scheduleName ?? "—",
+              teacher: staffDisplayName(transcription.test.staff),
             })}
           </p>
           <p className="text-sm text-sky-800 mt-1">

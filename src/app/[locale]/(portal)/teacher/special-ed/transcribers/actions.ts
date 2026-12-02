@@ -1,5 +1,6 @@
 "use server";
 
+import { staffDisplayName } from "@/lib/staffName";
 import * as XLSX from "xlsx";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -106,7 +107,7 @@ export async function assignTranscriber(
     include: {
       course: { select: { name: true } },
       group: { select: { name: true } },
-      staff: { select: { userId: true } },
+      staff: { select: { userId: true, scheduleName: true, user: { select: { name: true } } } },
       transcribers: { where: { studentId }, select: { staffId: true, room: true, staff: { select: { userId: true } } } },
     },
   });
@@ -166,7 +167,7 @@ export async function assignTranscriber(
         userId: staff.userId,
         type: "TRANSCRIBER_ASSIGNED",
         title: sameTeacher ? "Μεταγραφή: άλλαξε η αίθουσα" : "Ορίστηκες μεταγραφέας σε διαγώνισμα",
-        body: `${line} · ${name} · Αίθουσα μεταγραφής ${room}${classRoom}`,
+        body: `${line} · Διδάσκων/ουσα ${staffDisplayName(test.staff)} · ${name} · Αίθουσα μεταγραφής ${room}${classRoom}`,
         linkUrl: "/teacher/dashboard",
       },
       {

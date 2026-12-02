@@ -13,6 +13,7 @@ import { getPeriodsPerDay } from "@/lib/schoolConfig";
 import { HomegroupPicker } from "@/components/attendance/HomegroupPicker";
 import { getDayOverrides } from "@/server/substitutions";
 import { myTranscriptions } from "@/server/transcribers";
+import { staffDisplayName } from "@/lib/staffName";
 import { testPeriods } from "@/lib/transcribers";
 import { loadAdHocCovers } from "@/server/adHocCovers";
 import type { AdHocCover } from "@/lib/coverMarked";
@@ -605,6 +606,7 @@ export default async function TeacherDashboardPage({
                                 <span className="text-sm text-slate-400">{a.test.group.name}</span>
                                 <span className="text-xs font-semibold text-sky-600">{t("transcription")}</span>
                                 <span className="text-sm text-slate-700">{a.student.user?.name}</span>
+                                <span className="text-xs text-slate-500">{t("transcriptionTeacher", { teacher: staffDisplayName(a.test.staff) })}</span>
                                 {a.room && <span className="text-xs text-slate-600 font-mono">{t("room", { room: a.room })}</span>}
                                 {classRooms.get(`${a.test.groupId}:${dbPeriod}`) && (
                                   <span className="text-xs text-slate-400">
