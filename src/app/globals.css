@@ -215,6 +215,12 @@
    "small" is the existing 16px baseline. */
 html[data-font="medium"] { font-size: 118.75%; } /* 19px */
 html[data-font="large"]  { font-size: 143.75%; } /* 23px */
+/* …on screen only. Paper keeps the base size: the official forms are laid
+   out for it (the exit permit's two copies spilled onto a second A4 when a
+   user had chosen "large"). */
+@media print {
+  html[data-font] { font-size: 100%; }
+}
 
 /* Lock background scroll while the mobile nav drawer is open. The drawer is a
    pure-CSS checkbox (#mobile-nav-toggle) so it works pre-hydration; this keeps
