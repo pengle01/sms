@@ -1891,7 +1891,10 @@
     "reissueCodesDescription": "{count, plural, one {The # unused code with letters will be replaced} other {The # unused codes with letters will be replaced}} by numeric ones (e.g. 482 913 057 316). The old ones stop working — the new ones must be handed out again. Codes already used are not changed.",
     "reissueCodesConfirm": "Replace",
     "codesReissuedToast": "{count, plural, one {# code replaced} other {# codes replaced}}",
-    "registryNoWarning": "The student import recognises the student by this number. Change it only to fix a mistake — and fix it in the import file too, or the next import will create a new student."
+    "registryNoWarning": "The student import recognises the student by this number. Change it only to fix a mistake — and fix it in the import file too, or the next import will create a new student.",
+    "accountsTitle": "Accounts per year",
+    "accountsStudents": "Students with an account",
+    "accountsGuardians": "With a parent/guardian connected"
   },
   "adminAttendance": {
     "title": "Attendance",

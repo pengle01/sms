@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { getSuperAdminAuth } from "@/server/authz";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { GraduationCap, Search, Upload } from "lucide-react";
+import { GraduationCap, Search, Upload, UserCheck } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { pickQueryString } from "@/lib/listFilters";
@@ -14,6 +14,7 @@ import { GenerateAllCodesButton } from "./GenerateAllCodesButton";
 import { PrintCodesControl } from "./PrintCodesControl";
 import { ReissueLegacyCodesButton } from "./ReissueLegacyCodesButton";
 import { isLegacyCode } from "@/lib/accessCode";
+import { accountStatsByYear, percentOf } from "@/lib/accountStats";
 
 export default async function StudentsPage({
   params,
@@ -43,7 +44,7 @@ export default async function StudentsPage({
   // Show table only when: all school (no grade filter), specific homegroup, or search active
   const showTable = !gradeNum || !!groupId || !!search || showInactive;
 
-  const [homeroomGroups, allTotal, missingCodes, inactiveTotal] = await Promise.all([
+  const [homeroomGroups, allTotal, missingCodes, inactiveTotal, accountRows] = await Promise.all([
     gradeNum
       ? db.group.findMany({
           where: { grade: gradeNum, students: { some: {} } },
@@ -53,7 +54,22 @@ export default async function StudentsPage({
     db.studentProfile.count({ where: { user: { isActive: true } } }),
     db.studentProfile.count({ where: { accessCode: { is: null }, user: { isActive: true } } }),
     db.studentProfile.count({ where: { user: { isActive: false } } }),
+    // Active students' code redemption, for the per-year accounts card.
+    db.studentProfile.findMany({
+      where: { user: { isActive: true } },
+      select: {
+        group: { select: { grade: true } },
+        accessCode: { select: { studentClaimedAt: true, guardianClaims: true } },
+      },
+    }),
   ]);
+  const accountStats = accountStatsByYear(
+    accountRows.map((r) => ({
+      grade: r.group?.grade,
+      studentClaimedAt: r.accessCode?.studentClaimedAt,
+      guardianClaims: r.accessCode?.guardianClaims,
+    })),
+  );
 
   // Unused codes still in the old letters-and-digits format (re-issue button).
   const legacyUnused = adminAuth
@@ -152,6 +168,43 @@ export default async function StudentsPage({
           </div>
         )}
       </div>
+
+      {/* Accounts per year: students who redeemed their code, and students
+          with at least one guardian connected. */}
+      <Card>
+        <CardContent className="p-4 space-y-3">
+          <p className="flex items-center gap-2 text-sm font-semibold text-slate-700">
+            <UserCheck className="w-4 h-4 text-emerald-600" />
+            {t("accountsTitle")}
+          </p>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {accountStats.map((y) => (
+              <div key={y.grade} className="rounded-lg border border-slate-100 bg-slate-50/60 px-4 py-3 space-y-2">
+                <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide">
+                  {tLocate("yearN", { n: y.grade })} · {t("studentCount", { count: y.students })}
+                </p>
+                {[
+                  { label: t("accountsStudents"), n: y.studentAccounts },
+                  { label: t("accountsGuardians"), n: y.withGuardian },
+                ].map((row) => (
+                  <div key={row.label} className="space-y-1">
+                    <div className="flex items-baseline justify-between gap-2 text-sm">
+                      <span className="text-slate-600">{row.label}</span>
+                      <span className="font-semibold text-slate-900 tabular-nums">
+                        {row.n}/{y.students}
+                        <span className="ml-1.5 text-xs font-normal text-slate-400">{percentOf(row.n, y.students)}%</span>
+                      </span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                      <div className="h-full rounded-full bg-emerald-500" style={{ width: `${percentOf(row.n, y.students)}%` }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Year selector */}
       <div className="space-y-1.5">
