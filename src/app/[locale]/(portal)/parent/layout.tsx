@@ -21,7 +21,7 @@ export default async function ParentPortalLayout({
 
   return (
     <div className="flex h-screen bg-slate-50 overflow-hidden">
-      <aside className="hidden lg:flex flex-col w-56 flex-shrink-0">
+      <aside className="hidden print:!hidden lg:flex flex-col w-56 flex-shrink-0">
         <SidebarContent
           role="PARENT"
           locale={locale}
@@ -37,7 +37,7 @@ export default async function ParentPortalLayout({
           role="PARENT"
           portal="parent"
         />
-        <main className="flex-1 overflow-y-auto p-4 md:p-6">{children}</main>
+        <main className="flex-1 overflow-y-auto p-4 md:p-6 print:p-0">{children}</main>
       </div>
     </div>
   );

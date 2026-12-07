@@ -327,6 +327,7 @@ model StudentProfile {
   attendance               Attendance[]
   grades                   Grade[]
   testGrades               TestGrade[]
+  electiveDeclaration      ElectiveDeclaration?
   referrals                Referral[]                @relation("StudentReferrals")
   referralStudents         ReferralStudent[]         @relation("ReferralStudentProfile")
   exitPermits              ExitPermit[]
@@ -1741,4 +1742,35 @@ model CarriedAbsence {
   updatedAt   DateTime       @updatedAt
 
   @@unique([studentId, schoolYear])
+}
+
+// ─── Elective declaration («Δήλωση επιλεγόμενων μαθημάτων») ──────────────────
+// Α΄-year students choose next year's electives. The catalogue is uploaded by
+// the admin (replaced whole on each upload); the window/deadline/limits live in
+// GlobalSetting "electives" (see src/lib/electives.ts).
+
+model ElectiveCourse {
+  id        String   @id @default(cuid())
+  name      String
+  category  String // ΕΜΒ | ΕΜΠ | ΕΞΕ
+  periods   Int
+  // κατευθύνσεις allowed to take it (the homegroup name without its number: ΗΥ, ΜΟ, ΘΒΣ…)
+  specs     String[]
+  sortOrder Int
+  createdAt DateTime @default(now())
+}
+
+model ElectiveDeclaration {
+  id          String         @id @default(cuid())
+  studentId   String         @unique
+  student     StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  spec        String
+  // Snapshots [{ courseId, name, category, periods }] — a later catalogue
+  // re-upload never changes what a student declared.
+  main        Json
+  alt         Json
+  mainTotal   Int
+  altTotal    Int
+  submittedAt DateTime
+  updatedAt   DateTime       @updatedAt
 }

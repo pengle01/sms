@@ -22,6 +22,7 @@ interface HeaderProps {
   ddkCoordinator?: boolean;
   specialEdAccess?: boolean;
   messagesAccess?: boolean;
+  electivesAccess?: boolean;
 }
 
 // Stable id linking the hamburger <label> to its checkbox. The mobile drawer is
@@ -31,7 +32,7 @@ interface HeaderProps {
 // pure-CSS toggle removes that dependency entirely.
 const MENU_ID = "mobile-nav-toggle";
 
-export function Header({ userName, userImage, locale, pageTitle, role, portal, pendingClaimsCount, crossPortal, ddkCoordinator, specialEdAccess, messagesAccess }: HeaderProps) {
+export function Header({ userName, userImage, locale, pageTitle, role, portal, pendingClaimsCount, crossPortal, ddkCoordinator, specialEdAccess, messagesAccess, electivesAccess }: HeaderProps) {
   const t = useTranslations("auth");
   const tRoles = useTranslations("roles");
   const tCommon = useTranslations("common");
@@ -180,6 +181,7 @@ export function Header({ userName, userImage, locale, pageTitle, role, portal, p
               ddkCoordinator={ddkCoordinator}
               specialEdAccess={specialEdAccess}
               messagesAccess={messagesAccess}
+              electivesAccess={electivesAccess}
             />
           </div>
         </div>

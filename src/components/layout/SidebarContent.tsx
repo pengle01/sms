@@ -13,6 +13,7 @@ import {
   CircleUser, BellRing, LogOut, ArrowLeftRight, BarChart3, Award, MessageSquare,
   ScrollText, Send, Database, Megaphone, Wrench, MapPin, NotebookPen,
   Sparkles,
+  ListChecks,
 } from "lucide-react";
 import { MessagesNavBadge } from "./MessagesNavBadge";
 
@@ -34,6 +35,7 @@ const NAV_ITEMS: NavItem[] = [
   { key: "referrals",    href: "referrals",           icon: AlertTriangle,   roles: ["HEADMASTER","HEADTEACHER_A","HEADTEACHER_B","STUDENT_COUNSELOR","TEACHER"] },
   { key: "grades",       href: "grades",              icon: BookOpen,        roles: ["HEADMASTER","HEADTEACHER_A","HEADTEACHER_B","TEACHER"] },
   { key: "tests",        href: "tests",               icon: FileText,        roles: ["HEADMASTER","HEADTEACHER_A","HEADTEACHER_B","TEACHER"] },
+  { key: "electivesDemo", href: "electives-demo",   icon: ListChecks,      roles: ["STUDENT_COUNSELOR"] },
   { key: "communication", href: "noticeboard",      icon: Bell,            roles: ["HEADMASTER","HEADTEACHER_A","HEADTEACHER_B","STUDENT_COUNSELOR","TEACHER"] },
   { key: "messages",     href: "messages",          icon: MessageSquare,   roles: ["HEADMASTER","HEADTEACHER_A","HEADTEACHER_B","STUDENT_COUNSELOR","TEACHER"] },
   { key: "activities",   href: "activities",        icon: CalendarRange,   roles: ["HEADMASTER","HEADTEACHER_A","HEADTEACHER_B","STUDENT_COUNSELOR","TEACHER"] },
@@ -60,6 +62,7 @@ const NAV_ITEMS: NavItem[] = [
   { key: "users",        href: "users",             icon: Users,           roles: ["SUPER_ADMIN"] },
   { key: "students",     href: "students",          icon: GraduationCap,   roles: ["SUPER_ADMIN"] },
   { key: "timetable",    href: "timetable",         icon: Calendar,        roles: ["SUPER_ADMIN"] },
+  { key: "electives",    href: "electives",         icon: ListChecks,      roles: ["SUPER_ADMIN"] },
   { key: "whereabouts",  href: "whereabouts",       icon: MapPin,          roles: ["SUPER_ADMIN"] },
   { key: "homegroups",   href: "homegroups",        icon: Home,            roles: ["SUPER_ADMIN"] },
   { key: "allGroups",    href: "groups",            icon: BookMarked,      roles: ["SUPER_ADMIN"] },
@@ -109,12 +112,15 @@ interface SidebarContentProps {
   specialEdAccess?: boolean;
   /** false hides the Messages item (parent messaging off for this teacher and no history). */
   messagesAccess?: boolean;
+  /** Shows the student's «Επιλεγόμενα» item (first year, declaration open or already submitted). */
+  electivesAccess?: boolean;
 }
 
 const DDK_NAV_ITEM: NavItem = { key: "ddk", href: "ddk", icon: Award, roles: [] };
 const SPECIAL_ED_NAV_ITEM: NavItem = { key: "specialEd", href: "special-ed", icon: ShieldAlert, roles: [] };
+const ELECTIVES_NAV_ITEM: NavItem = { key: "electives", href: "electives", icon: ListChecks, roles: [] };
 
-export function SidebarContent({ role, locale, portal, userName, onNavigate, pendingClaimsCount, crossPortal, ddkCoordinator, specialEdAccess, messagesAccess }: SidebarContentProps) {
+export function SidebarContent({ role, locale, portal, userName, onNavigate, pendingClaimsCount, crossPortal, ddkCoordinator, specialEdAccess, messagesAccess, electivesAccess }: SidebarContentProps) {
   const t = useTranslations("nav");
   const tCommon = useTranslations("common");
   const tRoles = useTranslations("roles");
@@ -135,6 +141,12 @@ export function SidebarContent({ role, locale, portal, userName, onNavigate, pen
   if (specialEdAccess && portal === "teacher") {
     const at = visibleItems.findIndex((i) => i.key === "referrals");
     visibleItems.splice(at >= 0 ? at + 1 : visibleItems.length, 0, SPECIAL_ED_NAV_ITEM);
+  }
+  // A first-year student's elective declaration — gated by year and the
+  // declaration window, not a role. Placed after «Διαγωνίσματα».
+  if (electivesAccess && portal === "student") {
+    const at = visibleItems.findIndex((i) => i.key === "myTests");
+    visibleItems.splice(at >= 0 ? at + 1 : visibleItems.length, 0, ELECTIVES_NAV_ITEM);
   }
 
   return (

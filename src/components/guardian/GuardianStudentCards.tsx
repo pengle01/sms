@@ -2,7 +2,7 @@ import { db } from "@/server/db";
 import { getTranslations } from "next-intl/server";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { GraduationCap, BookOpen, ClipboardList, FileText, LogOut, CalendarDays, Sparkles } from "lucide-react";
+import { GraduationCap, BookOpen, ClipboardList, FileText, LogOut, CalendarDays, Sparkles, ListChecks } from "lucide-react";
 import { utcMidnight, monthStart, localDateStr } from "@/lib/dates";
 import Link from "next/link";
 
@@ -20,6 +20,7 @@ export async function GuardianStudentCards({
   showVisits = false,
   showGrades = true,
   showActivities = false,
+  electivesStudentIds,
 }: {
   locale: string;
   studentIds: string[];
@@ -32,9 +33,12 @@ export async function GuardianStudentCards({
   showGrades?: boolean;
   /** The «Δραστηριότητες» link — parents only. */
   showActivities?: boolean;
+  /** Students whose elective declaration the parent can open (first year, window open or submitted). */
+  electivesStudentIds?: Set<string>;
 }) {
   const t = await getTranslations({ locale, namespace: "parentChildren" });
   const tVisits = await getTranslations({ locale, namespace: "visitHours" });
+  const tElectives = await getTranslations({ locale, namespace: "electives" });
   const [curYear, curMonth] = localDateStr().split("-").map(Number) as [number, number];
   const thisMonthStart = monthStart(curYear, curMonth);
 
@@ -120,6 +124,15 @@ export async function GuardianStudentCards({
                   >
                     <Sparkles className="w-3.5 h-3.5" />
                     {t("linkActivities")}
+                  </Link>
+                )}
+                {electivesStudentIds?.has(s.id) && (
+                  <Link
+                    href={`${basePath}/${s.id}/electives`}
+                    className="flex items-center justify-center gap-1.5 h-9 rounded-lg border border-emerald-200 bg-emerald-50 text-sm font-medium text-emerald-700 hover:bg-emerald-100"
+                  >
+                    <ListChecks className="w-3.5 h-3.5" />
+                    {tElectives("title")}
                   </Link>
                 )}
                 {showVisits && (

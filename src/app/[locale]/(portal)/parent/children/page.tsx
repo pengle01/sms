@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { GraduationCap } from "lucide-react";
 import { GuardianStudentCards } from "@/components/guardian/GuardianStudentCards";
+import { electivesVisibleFor } from "@/server/electives";
 
 export default async function ParentChildrenPage({
   params,
@@ -31,6 +32,9 @@ export default async function ParentChildrenPage({
     );
   }
 
+  const childIds = parent.children.map((c) => c.studentProfileId);
+  const electivesIds = await electivesVisibleFor(childIds);
+
   return (
     <div className="space-y-5">
       <div>
@@ -39,11 +43,12 @@ export default async function ParentChildrenPage({
       </div>
       <GuardianStudentCards
         locale={locale}
-        studentIds={parent.children.map((c) => c.studentProfileId)}
+        studentIds={childIds}
         basePath={`/${locale}/parent/children`}
         showSchedule
         showVisits
         showActivities
+        electivesStudentIds={electivesIds}
       />
     </div>
   );
