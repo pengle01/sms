@@ -1078,7 +1078,8 @@
     "room": "Room {room}",
     "fullWeek": "Full week schedule",
     "noStudentsInGroup": "No students in this group",
-    "allYears": "All years"
+    "allYears": "All years",
+    "homegroupPeriod": "Homegroup period"
   },
   "notifications": {
     "title": "Notifications",

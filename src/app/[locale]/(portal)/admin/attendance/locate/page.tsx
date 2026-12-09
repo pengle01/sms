@@ -7,6 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Search, MapPin } from "lucide-react";
 import { getNow, utcMidnight } from "@/lib/dates";
+import { todayPeriods } from "@/server/periodNow";
+import { isMeetingRow } from "@/lib/homegroupPeriod";
 import { studentNameOrIdWhere } from "@/lib/studentSearch";
 import { suggestionList } from "@/lib/textSearch";
 import { SuggestInput } from "@/components/SuggestInput";
@@ -27,14 +29,15 @@ export default async function LocatePage({
 
   const today = utcMidnight();
 
-  // Current period based on time (rough estimate — each period 45 min from 08:00)
   const now = getNow();
-  const startHour = 8;
-  const minutesSinceStart = (now.getHours() - startHour) * 60 + now.getMinutes();
-  const currentPeriod = Math.min(7, Math.max(1, Math.ceil(minutesSinceStart / 45)));
-
   const dayOfWeek = now.getDay(); // 0=Sun, 1=Mon
   const schoolDay = dayOfWeek >= 1 && dayOfWeek <= 5 ? dayOfWeek : 1;
+
+  // The period under way, from «Ωράριο περιόδων» (the next one during a break).
+  // Lessons keep their stored period, so look them up by that.
+  const day = await todayPeriods(today, schoolDay);
+  const currentPeriod = day.currentRow;
+  const currentStored = day.currentStored;
 
   const [groups, students] = await Promise.all([
     db.group.findMany({ orderBy: [{ grade: "asc" }, { name: "asc" }] }),
@@ -60,9 +63,10 @@ export default async function LocatePage({
     }),
   ]);
 
-  // Also get current timetable slots to show where each group should be
+  // Also get current timetable slots to show where each group should be.
+  // During the homegroup period no lesson is under way (period 0 matches none).
   const currentSlots = await db.timetableSlot.findMany({
-    where: { dayOfWeek: schoolDay, period: currentPeriod },
+    where: { dayOfWeek: schoolDay, period: isMeetingRow(currentPeriod, day.meeting) ? 0 : currentStored },
     include: {
       group: true,
       course: true,
@@ -84,7 +88,7 @@ export default async function LocatePage({
       <div>
         <h2 className="text-2xl font-bold text-slate-900">Student Locator</h2>
         <p className="text-slate-500 text-sm mt-1">
-          Period {currentPeriod} · {now.toLocaleTimeString("el-GR", { hour: "2-digit", minute: "2-digit" })}
+          Period {currentPeriod} · {now.toLocaleTimeString("el-GR", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Nicosia" })}
         </p>
       </div>
 

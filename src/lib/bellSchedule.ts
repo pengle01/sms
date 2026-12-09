@@ -176,14 +176,37 @@ export function bellPeriodsFor(config: BellScheduleConfig, dow: number): BellPer
 }
 
 /**
- * The first period a student leaving now misses — the exit permit's «from
- * period»: the period under way; in a break, the one after it; before the day
- * starts, period 1; after it ends, the last. 1 when the schedule is empty.
+ * The period of the day at `minutes` (since midnight): the one under way; in a
+ * break, the one after it; before the day starts, period 1; after it ends, the
+ * last. 1 when the schedule is empty.
  */
-export function permitStartPeriod(periods: BellPeriod[], minutes: number): number {
+export function periodNow(periods: BellPeriod[], minutes: number): number {
   for (let i = 0; i < periods.length; i++) {
     const end = normalizeTime(periods[i]!.end);
     if (end && minutes < toMinutes(end)) return i + 1;
   }
   return Math.max(1, periods.length);
+}
+
+/** The first period a student leaving now misses — the exit permit's «from period». */
+export const permitStartPeriod = periodNow;
+
+/**
+ * The times of the rows shown on weekday `dow` (1–5), up to `rows` of them. A
+ * day with an inserted homegroup period follows the 8-period times. Stops at
+ * the first row the schedule has no time for.
+ */
+export function dayRowTimes(
+  config: BellScheduleConfig,
+  dow: number,
+  rows: number,
+  meeting?: { mode: "insert" | "replace" } | null,
+): BellPeriod[] {
+  const out: BellPeriod[] = [];
+  for (let row = 1; row <= rows; row++) {
+    const time = periodTime(config, dow, row, meeting);
+    if (!time) break;
+    out.push(time);
+  }
+  return out;
 }

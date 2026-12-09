@@ -9,6 +9,8 @@ import {
   normalizeBellSchedule,
   toMinutes,
   permitStartPeriod,
+  periodNow,
+  dayRowTimes,
   bellPeriodsFor,
   nicosiaMinutes,
   type BellScheduleConfig,
@@ -176,5 +178,49 @@ describe("bellPeriodsFor / nicosiaMinutes", () => {
   it("reads the Cyprus wall clock, summer and winter", () => {
     expect(nicosiaMinutes(new Date("2026-10-23T07:30:00Z"))).toBe(10 * 60 + 30); // UTC+3
     expect(nicosiaMinutes(new Date("2026-12-01T07:30:00Z"))).toBe(9 * 60 + 30); // UTC+2
+  });
+});
+
+describe("periodNow (Πού βρίσκεται: the period highlighted now)", () => {
+  const at = (hhmm: string) => toMinutes(hhmm);
+  const bell = DEFAULT_BELL_SCHEDULE; // Monday and Thursday 8 periods, the rest 7
+  const now = (dow: number, hhmm: string, meeting?: { mode: "insert" | "replace" } | null) =>
+    periodNow(dayRowTimes(bell, dow, meeting?.mode === "insert" ? 8 : bell.days[dow] === "eight" ? 8 : 7, meeting), at(hhmm));
+
+  it("follows the 7-period times (where the old 08:00 + 45′ estimate went wrong)", () => {
+    expect(now(2, "07:50")).toBe(1);
+    expect(now(2, "08:30")).toBe(2); // the estimate said 1
+    expect(now(2, "11:40")).toBe(5);
+    expect(now(2, "13:20")).toBe(7);
+  });
+
+  it("follows the 8-period times on an 8-period day", () => {
+    expect(now(1, "09:20")).toBe(3);
+    expect(now(1, "11:40")).toBe(6); // the estimate said 5
+    expect(now(1, "12:20")).toBe(7);
+    expect(now(1, "13:00")).toBe(8);
+  });
+
+  it("highlights the next period during a break", () => {
+    expect(now(2, "09:20")).toBe(3); // break 09:10–09:30
+    expect(now(1, "10:40")).toBe(5); // break 10:35–10:50
+  });
+
+  it("is period 1 before school and the last period after it", () => {
+    expect(now(2, "06:30")).toBe(1);
+    expect(now(2, "15:00")).toBe(7);
+    expect(now(1, "15:00")).toBe(8);
+  });
+
+  it("uses the 8-period times on a 7-period day with an inserted homegroup period", () => {
+    const insert = { mode: "insert" as const };
+    expect(dayRowTimes(bell, 2, 8, insert)).toEqual(bell.schedules.eight);
+    expect(now(2, "13:00", insert)).toBe(8);
+    expect(now(2, "08:21", insert)).toBe(2); // 8-period P2 starts 08:20
+  });
+
+  it("stops at the last row the schedule has a time for", () => {
+    expect(dayRowTimes(bell, 2, 9)).toHaveLength(7);
+    expect(dayRowTimes(bell, 6, 7)).toEqual([]);
   });
 });

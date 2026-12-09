@@ -1078,7 +1078,8 @@
     "room": "Αίθουσα {room}",
     "fullWeek": "Πλήρες εβδομαδιαίο πρόγραμμα",
     "noStudentsInGroup": "Δεν υπάρχουν μαθητές σε αυτό το τμήμα.",
-    "allYears": "Όλα τα έτη"
+    "allYears": "Όλα τα έτη",
+    "homegroupPeriod": "Υπευθυνότητα Τμήματος"
   },
   "notifications": {
     "title": "Ειδοποιήσεις",

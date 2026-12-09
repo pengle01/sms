@@ -7,7 +7,8 @@ import { getNow, utcMidnight } from "@/lib/dates";
 import { getDayOverrides } from "@/server/substitutions";
 import { cn } from "@/lib/utils";
 import { StudentList, type DayRow } from "./StudentList";
-import { getPeriodsPerDay, periodsForDow } from "@/lib/schoolConfig";
+import { todayPeriods as loadTodayPeriods } from "@/server/periodNow";
+import { isMeetingRow, shownPeriod, storedPeriodAt } from "@/lib/homegroupPeriod";
 import { getTranslations } from "next-intl/server";
 import { locateHref, parseLocateTab, studentSearchWhere, type LocateTab } from "@/lib/studentSearch";
 import { suggestionList } from "@/lib/textSearch";
@@ -47,13 +48,13 @@ export default async function TeacherLocatePage({
   const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
   const schoolDow = isWeekend ? 1 : dayOfWeek;
 
-  const periodsConfig = await getPeriodsPerDay();
-  const todayPeriods = periodsForDow(periodsConfig, schoolDow);
-  const maxPeriod = todayPeriods.length;
-
-  const startHour = 8;
-  const minutesSinceStart = (now.getHours() - startHour) * 60 + now.getMinutes();
-  const currentPeriod = Math.min(maxPeriod, Math.max(1, Math.ceil(minutesSinceStart / 45)));
+  // Today's rows and the one under way, from «Ωράριο περιόδων» (the next row
+  // during a break). Rows are what the day shows: an inserted homegroup period
+  // is a row of its own and the lessons after it move down one.
+  const day = await loadTodayPeriods(today, schoolDow);
+  const { meeting } = day;
+  const currentPeriod = day.currentRow;
+  const rowNumbers = Array.from({ length: day.rows }, (_, i) => i + 1);
 
   // Homeroom groups only (group-browse tab)
   const homeroomGroups = tab === "group" && gradeNum
@@ -79,7 +80,7 @@ export default async function TeacherLocatePage({
           user: { select: { name: true } },
           group: { select: { name: true } },
           attendance: {
-            where: { date: today, timetableSlot: { period: { lte: currentPeriod } } },
+            where: { date: today },
             include: { timetableSlot: { select: { period: true } } },
           },
         },
@@ -88,14 +89,16 @@ export default async function TeacherLocatePage({
       })
     : [];
 
-  // Per-student, per-period attendance map
+  // Per-student attendance by the row it is shown on (a lesson's stored period
+  // moves down after an inserted homegroup period; the homegroup register is
+  // stored under its own row).
   const periodAttendance: Record<string, Record<number, string>> = {};
   for (const s of students) {
     periodAttendance[s.id] = {};
     for (const a of s.attendance) {
+      const row = a.timetableSlot ? shownPeriod(a.timetableSlot.period, meeting) : (a.intercalaryPeriod ?? 0);
       // Absence covered by an exit permit shows yellow, not red
-      periodAttendance[s.id]![a.timetableSlot?.period ?? a.intercalaryPeriod ?? 0] =
-        a.exitPermitId ? "PERMIT" : a.status;
+      periodAttendance[s.id]![row] = a.exitPermitId ? "PERMIT" : a.status;
     }
   }
 
@@ -183,7 +186,11 @@ export default async function TeacherLocatePage({
         for (const slot of slotsByGroup[gId] ?? []) periodMap[slot.period] = slot;
       }
       const actByPeriod = actByPeriodByStudent[s.id] ?? {};
-      schedules[s.id] = todayPeriods.map((p) => {
+      schedules[s.id] = rowNumbers.map((row) => {
+        if (isMeetingRow(row, meeting)) {
+          return { period: row, courseName: t("homegroupPeriod"), room: null, staffName: null, isActivity: !!actByPeriod[row], activityName: actByPeriod[row] };
+        }
+        const p = storedPeriodAt(row, meeting);
         const ovr = studentGroupIds
           .map((gid) => overrideByGroupPeriod.get(`${gid}:${p}`))
           .find(Boolean);
@@ -194,12 +201,12 @@ export default async function TeacherLocatePage({
             (ovr.kind === "STUDY_HALL" ? "Φ/δι εφημ ΒΔ" : ovr.kind === "CHAPERONE_HALL" ? "Φ/δι Συνοδοί" : ovr.kind === "RELEASE" ? "Αποχώρηση" : baseStaff)
           : null;
         return {
-          period: p,
+          period: row,
           courseName: periodMap[p]?.course.name ?? null,
           room: ovr?.newRoom ?? periodMap[p]?.room ?? null,
           staffName: ovr ? ovrStaff : baseStaff,
-          isActivity: !!actByPeriod[p],
-          activityName: actByPeriod[p],
+          isActivity: !!actByPeriod[row],
+          activityName: actByPeriod[row],
         };
       });
     }
@@ -249,7 +256,7 @@ export default async function TeacherLocatePage({
       />
       {!isWeekend && (
         <p className="text-slate-500 text-sm -mt-2">
-          {t("currentPeriod", { period: currentPeriod, time: now.toLocaleTimeString("el-GR", { hour: "2-digit", minute: "2-digit" }) })}
+          {t("currentPeriod", { period: currentPeriod, time: now.toLocaleTimeString("el-GR", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Nicosia" }) })}
         </p>
       )}
 
