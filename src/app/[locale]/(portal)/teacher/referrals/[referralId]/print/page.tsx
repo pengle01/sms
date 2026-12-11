@@ -28,6 +28,8 @@ function fmtDay(iso: string): string {
  * The disciplinary decision (ΑΠΟΦΑΣΗ ΠΑΙΔΑΓΩΓΙΚΟΥ ΜΕΤΡΟΥ), one A4 per student:
  * name, homegroup and registry no., the incident, the decision and — for an
  * expulsion — its days and the lessons (subject + teacher) the student misses.
+ * A student with no decision yet prints as the report only («ΚΑΤΑΓΓΕΛΙΑ»:
+ * the student and the incident, «Απόφαση: εκκρεμεί», no signature lines).
  * `?student=<referralStudentId>` prints just that student.
  */
 export default async function PrintResolutionPage({
@@ -196,7 +198,7 @@ export default async function PrintResolutionPage({
               {/* Header */}
               <div className="text-center mb-6 pb-5 border-b-2 border-slate-800">
                 {schoolName && <p className="text-xs uppercase tracking-widest text-slate-500 mb-1">{schoolName}</p>}
-                <h1 className="text-xl font-bold text-slate-900 mt-2">ΑΠΟΦΑΣΗ ΠΑΙΔΑΓΩΓΙΚΟΥ ΜΕΤΡΟΥ</h1>
+                <h1 className="text-xl font-bold text-slate-900 mt-2">{res ? "ΑΠΟΦΑΣΗ ΠΑΙΔΑΓΩΓΙΚΟΥ ΜΕΤΡΟΥ" : "ΚΑΤΑΓΓΕΛΙΑ"}</h1>
                 <p className="text-sm font-semibold text-slate-700 mt-1">Αρ. Καταγγελίας: #{referral.number}</p>
                 <p className="text-xs text-slate-500 mt-1">Ημερομηνία έκδοσης: {today}</p>
               </div>
@@ -315,7 +317,7 @@ export default async function PrintResolutionPage({
                     </tbody>
                   </table>
                 ) : (
-                  <p className="text-sm text-slate-400 italic">Εκκρεμής απόφαση</p>
+                  <p className="text-sm text-slate-800">Εκκρεμεί</p>
                 )}
               </section>
 
@@ -389,28 +391,30 @@ export default async function PrintResolutionPage({
 
               {/* Signatures — the headteacher (who resolved it, or carried out the
                   headmaster's / council's decision); the headmaster only when involved */}
-              <section
-                className={`mt-12 flex gap-10 text-center text-xs text-slate-600 ${
-                  headmasterSigns({ decidedLevel: res?.decidedLevel, escalations: rs.escalations }) ? "justify-between" : "justify-end"
-                }`}
-              >
-                <div className="w-64">
-                  <div className="border-t border-slate-400 pt-2 mt-8">
-                    Ο/Η Βοηθός Διευθυντής/ντρια
-                    {res && signatureName(res.carriedOutBy ?? res.resolvedBy) && (
-                      <div className="mt-0.5 font-medium text-slate-800">{signatureName(res.carriedOutBy ?? res.resolvedBy)}</div>
-                    )}
-                  </div>
-                </div>
-                {headmasterSigns({ decidedLevel: res?.decidedLevel, escalations: rs.escalations }) && (
+              {res && (
+                <section
+                  className={`mt-12 flex gap-10 text-center text-xs text-slate-600 ${
+                    headmasterSigns({ decidedLevel: res?.decidedLevel, escalations: rs.escalations }) ? "justify-between" : "justify-end"
+                  }`}
+                >
                   <div className="w-64">
                     <div className="border-t border-slate-400 pt-2 mt-8">
-                      Ο/Η Διευθυντής/ντρια
-                      {headmaster && <div className="mt-0.5 font-medium text-slate-800">{headmaster}</div>}
+                      Ο/Η Βοηθός Διευθυντής/ντρια
+                      {res && signatureName(res.carriedOutBy ?? res.resolvedBy) && (
+                        <div className="mt-0.5 font-medium text-slate-800">{signatureName(res.carriedOutBy ?? res.resolvedBy)}</div>
+                      )}
                     </div>
                   </div>
-                )}
-              </section>
+                  {headmasterSigns({ decidedLevel: res?.decidedLevel, escalations: rs.escalations }) && (
+                    <div className="w-64">
+                      <div className="border-t border-slate-400 pt-2 mt-8">
+                        Ο/Η Διευθυντής/ντρια
+                        {headmaster && <div className="mt-0.5 font-medium text-slate-800">{headmaster}</div>}
+                      </div>
+                    </div>
+                  )}
+                </section>
+              )}
             </div>
           );
         })}
