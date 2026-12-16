@@ -1096,7 +1096,8 @@
     "markNoticed": "Acknowledge",
     "noticedAt": "Acknowledged",
     "referralCreated": "New referral",
-    "referralResolved": "Referral resolved"
+    "referralResolved": "Referral resolved",
+    "edited": "Edited"
   },
   "messages": {
     "title": "Messages",
@@ -1250,7 +1251,17 @@
     "yearLong": "{n, select, 1 {Year Α΄} 2 {Year Β΄} 3 {Year Γ΄} other {Year {n}}}",
     "recipientsCount": "{count, plural, one {# teacher} other {# teachers}}",
     "chooseClasses": "No class chosen.",
-    "chooseYears": "No year chosen."
+    "chooseYears": "No year chosen.",
+    "edit": "Edit",
+    "removeFile": "Remove attachment",
+    "keepFile": "Keep attachment",
+    "editHint": "The recipients ({count}) will get a new notification in place of the previous one.",
+    "cancelEdit": "Cancel",
+    "saveEdit": "Save and send",
+    "edited": "The notification was edited and sent again to {count} recipients.",
+    "editUnchanged": "Nothing changed — no new notification was sent.",
+    "editedBadge": "Edited",
+    "err_gone": "The notification no longer exists."
   },
   "officeReports": {
     "title": "Absence Reports",

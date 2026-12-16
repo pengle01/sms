@@ -3,14 +3,20 @@ import {
   canSendStaffNotifications,
   composeErrorKey,
   groupSentNotifications,
+  notificationChanged,
+  signBody,
+  unsignBody,
   type SentNotificationRow, canSendHomegroupNotifications } from "@/lib/staffNotifications";
 
 const row = (over: Partial<SentNotificationRow>): SentNotificationRow => ({
+  id: "n1",
   title: "T",
   body: "B",
   createdAt: new Date("2026-03-16T09:00:00Z"),
   read: false,
   noticedAt: null,
+  editedAt: null,
+  files: [],
   ...over,
 });
 
@@ -105,5 +111,29 @@ describe("canSendHomegroupNotifications", () => {
     expect(canSendHomegroupNotifications(1)).toBe(true);
     expect(canSendHomegroupNotifications(2)).toBe(true);
     expect(canSendHomegroupNotifications(0)).toBe(false);
+  });
+});
+
+describe("editing a sent notification", () => {
+  it("keeps what the edit form needs on the batch", () => {
+    const files = [{ id: "f", filename: "a.pdf" }];
+    const [b] = groupSentNotifications([row({ id: "x", files, editedAt: new Date() }), row({ id: "y", files })]);
+    expect(b).toMatchObject({ id: "x", body: "B", files, edited: true });
+  });
+
+  it("takes off only the signature it added", () => {
+    expect(unsignBody(signBody("Γραμμή 1\nΓραμμή 2", "ΗΥ-ΜΑΣΙΑ Μ."))).toBe("Γραμμή 1\nΓραμμή 2");
+    expect(unsignBody(signBody("Θέματα:\n— πρώτο\n— δεύτερο", "Χ"))).toBe("Θέματα:\n— πρώτο\n— δεύτερο");
+    expect(unsignBody("χωρίς υπογραφή")).toBe("χωρίς υπογραφή");
+    expect(signBody("κείμενο", "")).toBe("κείμενο");
+  });
+
+  it("notices a changed title, text or attachment, not a reordering", () => {
+    const m = { title: "Τ", body: "Κ", fileIds: ["a", "b"] };
+    expect(notificationChanged(m, { ...m, fileIds: ["b", "a"] })).toBe(false);
+    expect(notificationChanged({ ...m, body: "α\nβ" }, { ...m, body: "α\r\nβ" })).toBe(false);
+    expect(notificationChanged(m, { ...m, title: "Τ2" })).toBe(true);
+    expect(notificationChanged(m, { ...m, body: "Κ2" })).toBe(true);
+    expect(notificationChanged(m, { ...m, fileIds: ["a"] })).toBe(true);
   });
 });

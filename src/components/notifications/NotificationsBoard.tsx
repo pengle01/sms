@@ -143,7 +143,10 @@ export function NotificationsBoard({ locale }: { locale: string }) {
                     className={cn("flex-1 min-w-0", n.linkUrl && "cursor-pointer")}
                     onClick={() => n.linkUrl && handleNotificationClick(n.id, n.linkUrl)}
                   >
-                    <p className="text-sm font-semibold text-slate-900">{n.title}</p>
+                    <p className="text-sm font-semibold text-slate-900">
+                      {n.title}
+                      {n.editedAt && <span className="ml-2 text-xs font-medium text-amber-700">{t("edited")}</span>}
+                    </p>
                     {n.body && <p className="text-sm text-slate-500 mt-0.5">{n.body}</p>}
                     {n.files.length > 0 && (
                       <div onClick={(e) => e.stopPropagation()}>
@@ -195,7 +198,10 @@ export function NotificationsBoard({ locale }: { locale: string }) {
                     className={cn("flex-1 min-w-0", n.linkUrl && "cursor-pointer")}
                     onClick={() => n.linkUrl && handleNotificationClick(n.id, n.linkUrl)}
                   >
-                    <p className="text-sm font-semibold text-slate-700">{n.title}</p>
+                    <p className="text-sm font-semibold text-slate-700">
+                      {n.title}
+                      {n.editedAt && <span className="ml-2 text-xs font-medium text-amber-700">{t("edited")}</span>}
+                    </p>
                     {n.body && <p className="text-sm text-slate-400 mt-0.5">{n.body}</p>}
                     {n.files.length > 0 && (
                       <div onClick={(e) => e.stopPropagation()}>

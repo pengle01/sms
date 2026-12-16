@@ -3,7 +3,8 @@ import Link from "next/link";
 import { getActiveAuth } from "@/server/authz";
 import { db } from "@/server/db";
 import { canManageAnnouncements, canDeleteAnnouncement, canEditAnnouncement, announcementErrorKey } from "@/lib/announcements";
-import { canSendHomegroupNotifications, canSendStaffNotifications, groupSentNotifications } from "@/lib/staffNotifications";
+import { canSendHomegroupNotifications, canSendStaffNotifications, groupSentNotifications, unsignBody } from "@/lib/staffNotifications";
+import { SentNotification } from "@/components/notifications/SentNotification";
 import { myHomegroups } from "@/server/homegroupTeachers";
 import { staffAuthorLabel } from "@/lib/staffName";
 import { getUpcomingAnnouncements } from "@/server/announcements";
@@ -11,7 +12,7 @@ import { getTranslations } from "next-intl/server";
 import { utcMidnight, localDateStr, fmtDisplayDate, fmtDisplayDateTime } from "@/lib/dates";
 import { NotificationsBoard } from "@/components/notifications/NotificationsBoard";
 import { ReferralTabs } from "@/components/referrals/ReferralTabs";
-import { PenSquare, X, CheckCheck, Send } from "lucide-react";
+import { PenSquare, X, Send } from "lucide-react";
 import { postAnnouncement, deleteAnnouncement, updateAnnouncement } from "@/components/announcements/announcement-actions";
 import { AnnouncementComposer, EditableAnnouncement } from "@/components/announcements/AnnouncementComposer";
 import { AttachmentList } from "@/components/attachments/AttachmentLink";
@@ -58,7 +59,16 @@ export async function StaffNotificationsHub({
     canSend
       ? db.notification.findMany({
           where: { senderId: auth.userId, type: "STAFF_MESSAGE" },
-          select: { title: true, body: true, createdAt: true, read: true, noticedAt: true },
+          select: {
+            id: true,
+            title: true,
+            body: true,
+            createdAt: true,
+            read: true,
+            noticedAt: true,
+            editedAt: true,
+            files: { select: { id: true, filename: true } },
+          },
           orderBy: { createdAt: "desc" },
           take: 400,
         })
@@ -129,24 +139,18 @@ export async function StaffNotificationsHub({
       <p className="text-sm text-slate-400">{t("noSent")}</p>
     ) : (
       <div className="divide-y divide-slate-100">
-        {sentHistory.map((b, i) => (
-          <div key={i} className="flex items-center gap-3 py-3">
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-slate-900 truncate">{b.title}</p>
-              <p className="text-xs text-slate-400">{fmtDisplayDateTime(b.sentAt)}</p>
-            </div>
-            <span
-              className={
-                "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold flex-shrink-0 " +
-                (b.seen === b.total
-                  ? "bg-green-50 text-green-700 border border-green-200"
-                  : "bg-slate-50 text-slate-500 border border-slate-200")
-              }
-            >
-              <CheckCheck className="w-3.5 h-3.5" />
-              {t("readOf", { seen: b.seen, total: b.total })}
-            </span>
-          </div>
+        {sentHistory.map((b) => (
+          <SentNotification
+            key={b.id}
+            id={b.id}
+            title={b.title}
+            body={unsignBody(b.body)}
+            files={b.files}
+            sentAt={fmtDisplayDateTime(b.sentAt)}
+            edited={b.edited}
+            seen={b.seen}
+            total={b.total}
+          />
         ))}
       </div>
     );

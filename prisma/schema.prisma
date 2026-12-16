@@ -1237,6 +1237,8 @@ model Notification {
   // Staff messages may carry attachments; every recipient's row points at the
   // same StoredFile rows, so each file is stored once however many recipients.
   files     StoredFile[] @relation("NotificationFiles")
+  // Set on a staff message its sender edited: this row replaced the original.
+  editedAt  DateTime?
 
   @@index([userId, read])
   @@index([userId, noticedAt])

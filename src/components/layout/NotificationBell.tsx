@@ -129,6 +129,7 @@ export function NotificationBell({ locale, role }: { locale: string; role: Role 
                   <div className="flex-1 min-w-0">
                     <p className={cn("text-sm leading-snug", n.read ? "text-slate-600" : "text-slate-900 font-medium")}>
                       {n.title}
+                      {n.editedAt && <span className="ml-1.5 text-xs font-medium text-amber-700">{t("edited")}</span>}
                     </p>
                     {n.body && (
                       <p className="text-xs text-slate-400 mt-0.5 line-clamp-2">{n.body}</p>

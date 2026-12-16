@@ -27,15 +27,28 @@ export function canSendHomegroupNotifications(homegroupCount: number): boolean {
   return homegroupCount > 0;
 }
 
+export interface SentFile {
+  id: string;
+  filename: string;
+}
+
 export interface SentNotificationRow {
+  id: string;
   title: string;
   body: string | null;
   createdAt: Date;
   read: boolean;
   noticedAt: Date | null;
+  editedAt: Date | null;
+  files: SentFile[];
 }
 
 export interface SentBatch {
+  /** One of its rows — stands for the whole batch when editing. */
+  id: string;
+  body: string;
+  files: SentFile[];
+  edited: boolean;
   title: string;
   sentAt: Date;
   total: number;
@@ -46,13 +59,45 @@ export function groupSentNotifications(rows: SentNotificationRow[]): SentBatch[]
   const batches = new Map<string, SentBatch>();
   for (const r of rows) {
     const key = `${r.title} ${r.body ?? ""}`;
-    const b = batches.get(key) ?? { title: r.title, sentAt: r.createdAt, total: 0, seen: 0 };
+    const b = batches.get(key) ?? {
+      id: r.id,
+      title: r.title,
+      body: r.body ?? "",
+      files: r.files,
+      edited: !!r.editedAt,
+      sentAt: r.createdAt,
+      total: 0,
+      seen: 0,
+    };
     b.total += 1;
     if (r.read || r.noticedAt) b.seen += 1;
     if (r.createdAt > b.sentAt) b.sentAt = r.createdAt;
     batches.set(key, b);
   }
   return [...batches.values()].sort((a, b) => b.sentAt.getTime() - a.sentAt.getTime());
+}
+
+const SIGNATURE = "\n— ";
+
+/** The text as delivered: signed with the sender's timetable name. */
+export function signBody(body: string, signature: string): string {
+  return signature ? `${body}${SIGNATURE}${signature}` : body;
+}
+
+/** The text as written, without the signature line signBody added. */
+export function unsignBody(body: string): string {
+  const i = body.lastIndexOf(SIGNATURE);
+  return i >= 0 && !body.slice(i + SIGNATURE.length).includes("\n") ? body.slice(0, i) : body;
+}
+
+/** Whether an edit changes anything the recipients see (browsers may send \r\n for a line break). */
+export function notificationChanged(
+  before: { title: string; body: string; fileIds: string[] },
+  after: { title: string; body: string; fileIds: string[] },
+): boolean {
+  const files = (ids: string[]) => [...ids].sort().join();
+  const text = (s: string) => s.replace(/\r\n/g, "\n");
+  return before.title !== after.title || text(before.body) !== text(after.body) || files(before.fileIds) !== files(after.fileIds);
 }
 
 /** Compose errors the page may report, as an allowlist. */

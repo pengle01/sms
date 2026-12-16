@@ -1,10 +1,19 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { db } from "@/server/db";
 import { getActiveAuth } from "@/server/authz";
 import { EDUCATOR_ROLES } from "@/lib/rbac";
-import { canSendHomegroupNotifications, canSendStaffNotifications } from "@/lib/staffNotifications";
+import {
+  canSendHomegroupNotifications,
+  canSendStaffNotifications,
+  notificationChanged,
+  signBody,
+  unsignBody,
+} from "@/lib/staffNotifications";
+import { announcementFileIds } from "@/lib/announcements";
+import { dropOrphanFiles } from "@/server/storedFiles";
 import { homegroupRecipientIds, myHomegroups } from "@/server/homegroupTeachers";
 import { writeAudit, requestMeta } from "@/server/audit";
 import { ATTACHMENT_MAX_COUNT } from "@/lib/attachments";
@@ -100,6 +109,64 @@ export async function sendHomegroupNotification(locale: string, backTo: string, 
   redirect(`${backTo}?sent=${recipients.length}`);
 }
 
+export type EditNotificationResult =
+  | { ok: true; recipients: number } // 0: nothing was changed, nobody was notified
+  | { ok: false; error: "title" | "body" | "attachment" | "gone" };
+
+/**
+ * Edit a notification after sending it — its sender only. Every recipient gets
+ * a new, unread notification with the corrected text, marked as edited, which
+ * takes the place of the one they had; the old text stays in the audit log.
+ * The recipients can't be changed. `id` is any one recipient's row.
+ */
+export async function editStaffNotification(id: string, formData: FormData): Promise<EditNotificationResult> {
+  const auth = await getActiveAuth();
+  if (!auth) return { ok: false, error: "gone" };
+  const sent = await db.notification.findFirst({
+    where: { id, senderId: auth.userId, type: "STAFF_MESSAGE" },
+    select: { title: true, body: true, files: { select: { id: true } } },
+  });
+  if (!sent) return { ok: false, error: "gone" };
+
+  const title = (formData.get("title") as string | null)?.trim() ?? "";
+  const body = (formData.get("body") as string | null)?.trim() ?? "";
+  if (!title) return { ok: false, error: "title" };
+  if (!body) return { ok: false, error: "body" };
+
+  const before = sent.files.map((f) => f.id);
+  const added = [...new Set(formData.getAll("fileId").map(String).filter(Boolean))];
+  const files = announcementFileIds({ existing: before, keep: formData.getAll("keepFileId").map(String), added });
+  if ("error" in files) return { ok: false, error: "attachment" };
+  if (added.length > 0) {
+    const owned = await db.storedFile.count({ where: { id: { in: added }, uploadedById: auth.userId } });
+    if (owned !== added.length) return { ok: false, error: "attachment" };
+  }
+
+  const oldBody = unsignBody(sent.body ?? "");
+  if (!notificationChanged({ title: sent.title, body: oldBody, fileIds: before }, { title, body, fileIds: files.final })) {
+    return { ok: true, recipients: 0 };
+  }
+
+  // The whole batch: the rows the sent history shows as one message.
+  const rows = await db.notification.findMany({
+    where: { senderId: auth.userId, type: "STAFF_MESSAGE", title: sent.title, body: sent.body },
+    select: { id: true, userId: true, user: { select: { isActive: true } } },
+  });
+  const recipients = [...new Set(rows.filter((r) => r.user.isActive).map((r) => r.userId))];
+  await deliver(auth.userId, title, body, files.final, recipients, rows.map((r) => r.id));
+  await dropOrphanFiles(files.removed);
+  await writeAudit({
+    ...(await requestMeta()),
+    userId: auth.userId,
+    action: "notification.staffEdit",
+    resource: "Notification",
+    details: { titleBefore: sent.title, bodyBefore: oldBody, title, recipients: recipients.length, filesAdded: added.length, filesRemoved: files.removed.length },
+  });
+  revalidatePath("/[locale]/teacher/noticeboard", "page");
+  revalidatePath("/[locale]/office/notifications", "page");
+  return { ok: true, recipients: recipients.length };
+}
+
 /**
  * Every attachment must be one this sender just uploaded — otherwise any file id
  * could be pushed to teachers, including one from a staff-only notice.
@@ -117,16 +184,25 @@ async function ownedFileIds(formData: FormData, userId: string, back: string): P
  * One notification per recipient, signed with the sender's timetable coding.
  * createMany cannot write relations, so attachments force one create each; in a
  * transaction so a partial send is impossible (at most ~130 teachers).
+ * `replaces`: the rows an edited message takes the place of.
  */
-async function deliver(senderUserId: string, title: string, body: string, fileIds: string[], recipientIds: string[]) {
+async function deliver(
+  senderUserId: string,
+  title: string,
+  body: string,
+  fileIds: string[],
+  recipientIds: string[],
+  replaces: string[] = [],
+) {
   const sender = await db.user.findUnique({
     where: { id: senderUserId },
     select: { name: true, staffProfile: { select: { scheduleName: true } } },
   });
   const signature = sender?.staffProfile?.scheduleName ?? sender?.name ?? "";
-  const signedBody = signature ? `${body}\n— ${signature}` : body;
-  await db.$transaction(
-    recipientIds.map((id) =>
+  const signedBody = signBody(body, signature);
+  const editedAt = replaces.length > 0 ? new Date() : null;
+  await db.$transaction([
+    ...recipientIds.map((id) =>
       db.notification.create({
         data: {
           userId: id,
@@ -135,11 +211,13 @@ async function deliver(senderUserId: string, title: string, body: string, fileId
           title,
           body: signedBody,
           read: false,
+          editedAt,
           // The files are stored once; every recipient's row links to the same rows.
           files: { connect: fileIds.map((f) => ({ id: f })) },
         },
         select: { id: true },
       }),
     ),
-  );
+    ...(replaces.length > 0 ? [db.notification.deleteMany({ where: { id: { in: replaces } } })] : []),
+  ]);
 }
