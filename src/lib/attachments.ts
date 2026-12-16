@@ -56,7 +56,7 @@ export const ATTACHMENT_ACCEPT = [
  * origin stays visible in the database, and so the download route knows which
  * relations decide visibility.
  */
-export const ATTACHMENT_CATEGORIES = ["notice", "announcement", "notification"] as const;
+export const ATTACHMENT_CATEGORIES = ["notice", "announcement", "notification", "staffChat"] as const;
 export type AttachmentCategory = (typeof ATTACHMENT_CATEGORIES)[number];
 
 export function isAttachmentCategory(value: string): value is AttachmentCategory {

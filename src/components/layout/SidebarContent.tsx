@@ -16,6 +16,8 @@ import {
   ListChecks,
 } from "lucide-react";
 import { MessagesNavBadge } from "./MessagesNavBadge";
+import { StaffChatBadge } from "@/components/staffChat/StaffChatBadge";
+import { canUseStaffChat } from "@/lib/staffChat";
 
 interface NavItem {
   key: string;
@@ -182,6 +184,7 @@ export function SidebarContent({ role, locale, portal, userName, onNavigate, pen
               <Icon className="w-4 h-4 flex-shrink-0" />
               <span className="flex-1">{t(item.key as Parameters<typeof t>[0])}</span>
               {item.key === "messages" && <MessagesNavBadge />}
+              {item.key === "communication" && portal === "teacher" && canUseStaffChat([role]) && <StaffChatBadge />}
               {item.key === "claims" && pendingClaimsCount != null && pendingClaimsCount > 0 && (
                 <span className="ml-auto text-xs font-semibold bg-amber-400 text-amber-900 rounded-full px-1.5 py-0.5 min-w-[1.25rem] text-center">
                   {pendingClaimsCount}

@@ -4,6 +4,9 @@ import { getActiveAuth } from "@/server/authz";
 import { db } from "@/server/db";
 import { canManageAnnouncements, canDeleteAnnouncement, canEditAnnouncement, announcementErrorKey } from "@/lib/announcements";
 import { canSendHomegroupNotifications, canSendStaffNotifications, groupSentNotifications, unsignBody } from "@/lib/staffNotifications";
+import { StaffChat } from "@/components/staffChat/StaffChat";
+import { StaffChatBadge } from "@/components/staffChat/StaffChatBadge";
+import { canUseStaffChat } from "@/lib/staffChat";
 import { SentNotification } from "@/components/notifications/SentNotification";
 import { myHomegroups } from "@/server/homegroupTeachers";
 import { staffAuthorLabel } from "@/lib/staffName";
@@ -31,11 +34,18 @@ export async function StaffNotificationsHub({
   locale,
   hub,
   error,
+  tab,
+  chatWith,
+  chatMessage,
 }: {
   locale: string;
   hub: string;
   /** `?error=` forwarded by the composer's redirect. */
   error?: string;
+  /** `?tab=chat&with=<user>&m=<message>`: where a chat notification leads. */
+  tab?: string;
+  chatWith?: string;
+  chatMessage?: string;
 }) {
   const auth = await getActiveAuth();
   if (!auth) redirect(`/${locale}/login/staff`);
@@ -48,6 +58,7 @@ export async function StaffNotificationsHub({
   const canSend =
     canSendStaffNotifications(auth.roles) ||
     canSendHomegroupNotifications((await myHomegroups(auth.userId)).length);
+  const canChat = canUseStaffChat(auth.roles);
   const announcementError = announcementErrorKey(error);
 
   // The two halves are gated separately: announcements belong to whoever may
@@ -164,8 +175,12 @@ export async function StaffNotificationsHub({
       )}
       <h2 className="text-2xl font-bold text-slate-900">{tNav("communication")}</h2>
 
-      {canManage || canSend ? (
+      {canManage || canSend || canChat ? (
         <ReferralTabs
+          // Keyed by the link: a notification opened from this very page still
+          // switches to its conversation.
+          key={[tab, chatWith, chatMessage].join()}
+          initialKey={tab === "chat" && canChat ? "chat" : "messages"}
           variant="underline"
           tabs={[
             {
@@ -187,6 +202,7 @@ export async function StaffNotificationsHub({
                   <NotificationsBoard locale={locale} canPin />
                   {/* Sent staff-notification history lives under Notifications (received vs sent),
                       collapsed by default so it doesn't crowd the inbox. */}
+                  {canSend && (
                   <details className="group border-t border-slate-100 pt-4">
                     <summary className="flex w-fit cursor-pointer list-none items-center gap-2 text-sm font-semibold text-slate-600 hover:text-slate-900 [&::-webkit-details-marker]:hidden">
                       <Send className="w-4 h-4 text-slate-400" />
@@ -195,9 +211,24 @@ export async function StaffNotificationsHub({
                     </summary>
                     <div className="mt-3">{sentTab}</div>
                   </details>
+                  )}
                 </div>
               ),
             },
+            ...(canChat
+              ? [
+                  {
+                    key: "chat",
+                    label: (
+                      <>
+                        {t("tabChat")}
+                        <StaffChatBadge />
+                      </>
+                    ),
+                    content: <StaffChat initialWith={chatWith} />,
+                  },
+                ]
+              : []),
             ...(canManage
               ? [{ key: "announcements", label: td("announcements"), content: announcementsTab }]
               : []),

@@ -31,6 +31,7 @@ export async function GET(
       notices: { select: { staffOnly: true } },
       announcements: { select: { id: true } },
       notifications: { select: { userId: true, senderId: true } },
+      staffChatMessages: { select: { chat: { select: { userAId: true, userBId: true } } } },
     },
   });
   if (!file) return NextResponse.json({ error: "notFound" }, { status: 404 });
@@ -47,8 +48,12 @@ export async function GET(
   const viaNotification = file.notifications.some(
     (n) => n.userId === auth.userId || n.senderId === auth.userId,
   );
+  // A message between two colleagues: those two only.
+  const viaStaffChat = file.staffChatMessages.some(
+    (m) => m.chat.userAId === auth.userId || m.chat.userBId === auth.userId,
+  );
   const visible =
-    file.uploadedById === auth.userId || viaNotice || viaAnnouncement || viaNotification;
+    file.uploadedById === auth.userId || viaNotice || viaAnnouncement || viaNotification || viaStaffChat;
   if (!visible) return NextResponse.json({ error: "notFound" }, { status: 404 });
 
   let data: Buffer;

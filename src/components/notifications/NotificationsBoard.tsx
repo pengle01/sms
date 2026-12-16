@@ -17,6 +17,7 @@ const TYPE_ICON: Record<string, React.ReactNode> = {
   REFERRAL_CREATED: <FileWarning className="w-5 h-5 text-amber-500" />,
   REFERRAL_RESOLVED: <CheckCircle2 className="w-5 h-5 text-green-500" />,
   STAFF_MESSAGE: <MessageSquare className="w-5 h-5 text-emerald-500" />,
+  STAFF_CHAT: <MessageSquare className="w-5 h-5 text-emerald-500" />,
   SPECIAL_ED_UPDATE: <ShieldAlert className="w-5 h-5 text-amber-500" />,
   GUARDIAN_LINK: <UserPlus className="w-5 h-5 text-sky-500" />,
   MAINTENANCE_CREATED: <Wrench className="w-5 h-5 text-violet-500" />,

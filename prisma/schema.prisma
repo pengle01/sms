@@ -224,6 +224,9 @@ model User {
   chaperoneRequests          ChaperoneRequest[]
   startedConversations       Conversation[]              @relation("ConversationStarter")
   authoredMessages           Message[]                   @relation("MessageAuthor")
+  staffChatsA                StaffChat[]                 @relation("StaffChatA")
+  staffChatsB                StaffChat[]                 @relation("StaffChatB")
+  staffChatMessages          StaffChatMessage[]
   announcements              Announcement[]
   sentSmsLogs                SmsLog[]                    @relation("SmsSender")
   maintenanceRequests        MaintenanceRequest[]        @relation("MaintenanceRequests")
@@ -1250,6 +1253,45 @@ model Notification {
   @@index([senderId])
 }
 
+// ─── Staff chat (educator ↔ educator) ─────────────────────────────────────────
+// Private one-to-one conversations, under «Επικοινωνία». Separate from
+// Conversation below, which is always about a student and started by a parent.
+
+// One per pair of users; userAId sorts before userBId (chatPair in
+// src/lib/staffChat.ts) so a pair can never have two.
+model StaffChat {
+  id            String    @id @default(cuid())
+  userAId       String
+  userA         User      @relation("StaffChatA", fields: [userAId], references: [id], onDelete: Cascade)
+  userBId       String
+  userB         User      @relation("StaffChatB", fields: [userBId], references: [id], onDelete: Cascade)
+  aReadAt       DateTime?
+  bReadAt       DateTime?
+  createdAt     DateTime  @default(now())
+  lastMessageAt DateTime  @default(now())
+
+  messages StaffChatMessage[]
+
+  @@unique([userAId, userBId])
+  @@index([userBId])
+}
+
+model StaffChatMessage {
+  id        String       @id @default(cuid())
+  chatId    String
+  chat      StaffChat    @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User         @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  body      String       @db.Text
+  files     StoredFile[] @relation("StaffChatFiles")
+  createdAt DateTime     @default(now())
+  editedAt  DateTime?
+  // Deleted by its author: the text and files are erased, the place is kept.
+  deletedAt DateTime?
+
+  @@index([chatId, createdAt])
+}
+
 // ─── Messaging (parents/students ↔ staff) ─────────────────────────────────────
 // Two-way threads started by a parent or student to one staff member, about a
 // specific student. Staff reply only. Homegroup staff/admin get an oversight view.
@@ -1355,9 +1397,10 @@ model StoredFile {
   uploadedById String
   category     String?
 
-  notices       Notice[]       @relation("NoticeFiles")
-  announcements Announcement[] @relation("AnnouncementFiles")
-  notifications Notification[] @relation("NotificationFiles")
+  notices           Notice[]           @relation("NoticeFiles")
+  announcements     Announcement[]     @relation("AnnouncementFiles")
+  notifications     Notification[]     @relation("NotificationFiles")
+  staffChatMessages StaffChatMessage[] @relation("StaffChatFiles")
 
   createdAt DateTime @default(now())
 }

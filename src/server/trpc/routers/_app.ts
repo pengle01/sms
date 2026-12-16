@@ -11,6 +11,7 @@ import { preferencesRouter } from "./preferences";
 import { accessCodesRouter } from "./accessCodes";
 import { toiletRouter } from "./toilet";
 import { messagesRouter } from "./messages";
+import { staffChatRouter } from "./staffChat";
 import { specialEdRouter } from "./specialEd";
 import { smsRouter } from "./sms";
 import { profileRouter } from "./profile";
@@ -28,6 +29,7 @@ export const appRouter = createTRPCRouter({
   accessCodes: accessCodesRouter,
   toilet: toiletRouter,
   messages: messagesRouter,
+  staffChat: staffChatRouter,
   specialEd: specialEdRouter,
   sms: smsRouter,
   profile: profileRouter,

@@ -1264,7 +1264,8 @@
     "edited": "The notification was edited and sent again to {count} recipients.",
     "editUnchanged": "Nothing changed — no new notification was sent.",
     "editedBadge": "Edited",
-    "err_gone": "The notification no longer exists."
+    "err_gone": "The notification no longer exists.",
+    "tabChat": "Colleagues"
   },
   "officeReports": {
     "title": "Absence Reports",
@@ -3043,5 +3044,33 @@
     "err_missingColumns": "Missing columns: «Μάθημα», «Κατηγορία», «Περίοδοι», «Κατευθύνσεις» are required.",
     "err_noCourses": "No valid row — the catalogue was not changed.",
     "demo": "Demo"
+  },
+  "staffChat": {
+    "intro": "Private conversations with colleagues. Only the two of you can see them.",
+    "new": "New conversation",
+    "empty": "You have no conversations yet.",
+    "choose": "Choose a conversation or start a new one.",
+    "you": "You",
+    "deleted": "This message was deleted",
+    "filesOnly": "{count, plural, one {# attachment} other {# attachments}}",
+    "searchColleague": "Search for a colleague…",
+    "noColleague": "No colleague with an account was found.",
+    "cancel": "Cancel",
+    "back": "Back",
+    "older": "Older messages",
+    "firstMessage": "Write the first message.",
+    "edited": "Edited",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteConfirm": "Delete this message for both of you?",
+    "attach": "Attachments",
+    "placeholder": "Write a message…",
+    "send": "Send",
+    "save": "Save",
+    "keepFile": "Keep attachment",
+    "removeFile": "Remove attachment",
+    "failed": "Something went wrong. Please try again.",
+    "unavailable": "This conversation is not available.",
+    "closed": "This colleague no longer uses the app. You can only read the conversation."
   }
 }

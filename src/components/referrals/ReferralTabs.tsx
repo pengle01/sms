@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 
 type Tab = {
   key: string;
-  label: string;
+  label: ReactNode;
   count?: number;
   /** Colour the count badge to draw attention (e.g. items needing action). */
   highlight?: boolean;

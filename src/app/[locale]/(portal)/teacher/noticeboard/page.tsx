@@ -5,11 +5,18 @@ export default async function TeacherNotificationsPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; tab?: string; with?: string; m?: string }>;
 }) {
   const { locale } = await params;
-  const { error } = await searchParams;
+  const { error, tab, with: chatWith, m } = await searchParams;
   return (
-    <StaffNotificationsHub locale={locale} hub={`/${locale}/teacher/noticeboard`} error={error} />
+    <StaffNotificationsHub
+      locale={locale}
+      hub={`/${locale}/teacher/noticeboard`}
+      error={error}
+      tab={tab}
+      chatWith={chatWith}
+      chatMessage={m}
+    />
   );
 }
