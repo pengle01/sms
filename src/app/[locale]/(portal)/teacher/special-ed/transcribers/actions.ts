@@ -196,7 +196,11 @@ export async function assignTranscriber(
   return { ok: true };
 }
 
-/** Take the transcriber off one student's test; the need goes back to pending. */
+/**
+ * Cancel one student's transcription: the teacher is released and the test goes
+ * back to pending. Both the transcriber and the test's teacher are told. Past
+ * ones stay, for the record and the counts.
+ */
 export async function removeTranscriber(testId: string, studentId: string): Promise<void> {
   const auth = await requireAccess();
   const row = await db.testTranscriber.findUnique({
@@ -207,11 +211,18 @@ export async function removeTranscriber(testId: string, studentId: string): Prom
       staff: { select: { userId: true } },
       student: { select: { user: { select: { name: true } } } },
       test: {
-        select: { date: true, period: true, periodCount: true, course: { select: { name: true } }, group: { select: { name: true } } },
+        select: {
+          date: true,
+          period: true,
+          periodCount: true,
+          course: { select: { name: true } },
+          group: { select: { name: true } },
+          staff: { select: { userId: true } },
+        },
       },
     },
   });
-  if (!row) return;
+  if (!row || row.test.date < utcMidnight()) return;
 
   await db.testTranscriber.delete({ where: { id: row.id } });
   await writeAudit({
@@ -237,6 +248,13 @@ export async function removeTranscriber(testId: string, studentId: string): Prom
         title: "Δεν είσαι πλέον μεταγραφέας σε διαγώνισμα",
         body: `${line} · ${row.student.user?.name ?? ""}`,
         linkUrl: "/teacher/dashboard",
+      },
+      {
+        userId: row.test.staff.userId,
+        type: "TRANSCRIBER_CANCELLED",
+        title: "Ακυρώθηκε η μεταγραφή στο διαγώνισμά σου",
+        body: `${line} · ${row.student.user?.name ?? ""}`,
+        linkUrl: "/teacher/tests",
       },
     ],
     auth.userId,

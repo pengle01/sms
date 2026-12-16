@@ -7,6 +7,7 @@ import {
   parseTranscriberRows,
   splitTranscriberNeeds,
   testPeriods,
+  transcriberLoads,
   transcriberTestLine,
   type DayCommitments,
 } from "@/lib/transcribers";
@@ -206,5 +207,21 @@ describe("coversPeriod", () => {
   it("does not cover the periods around it", () => {
     expect(coversPeriod({ period: 3, periodCount: 2 }, 2)).toBe(false);
     expect(coversPeriod({ period: 3, periodCount: 2 }, 5)).toBe(false);
+  });
+});
+
+describe("transcriberLoads", () => {
+  const today = new Date("2026-03-16T00:00:00.000Z");
+  const a = (staffId: string, day: string, periodCount = 1) => ({ staffId, date: new Date(`${day}T00:00:00.000Z`), periodCount });
+
+  it("counts transcriptions and periods per teacher, past apart from upcoming", () => {
+    const loads = transcriberLoads([a("x", "2026-03-10", 2), a("x", "2026-03-16"), a("x", "2026-03-20"), a("y", "2026-03-10")], today);
+    expect(loads.get("x")).toMatchObject({ total: 3, periods: 4, done: 1, upcoming: 2 }); // today is still to come
+    expect(loads.get("y")).toMatchObject({ total: 1, periods: 1, done: 1, upcoming: 0 });
+    expect(loads.get("x")!.items).toHaveLength(3);
+  });
+
+  it("has no entry for a teacher with none", () => {
+    expect(transcriberLoads([], today).size).toBe(0);
   });
 });

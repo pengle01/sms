@@ -124,6 +124,36 @@ export function busyReason(periods: readonly number[], c: DayCommitments): BusyR
   return null;
 }
 
+/** How much transcribing a teacher has been given. */
+export interface TranscriberLoad<A> {
+  /** Transcriptions: one per student per test. */
+  total: number;
+  /** The periods they take (a two-period test counts two). */
+  periods: number;
+  /** Before today / today and later. */
+  done: number;
+  upcoming: number;
+  items: A[];
+}
+
+/** Each teacher's load, keyed by staffId; `today` is today's UTC midnight. */
+export function transcriberLoads<A extends { staffId: string; date: Date; periodCount: number }>(
+  assignments: readonly A[],
+  today: Date,
+): Map<string, TranscriberLoad<A>> {
+  const loads = new Map<string, TranscriberLoad<A>>();
+  for (const a of assignments) {
+    const load = loads.get(a.staffId) ?? { total: 0, periods: 0, done: 0, upcoming: 0, items: [] };
+    load.total++;
+    load.periods += Math.max(1, a.periodCount);
+    if (a.date < today) load.done++;
+    else load.upcoming++;
+    load.items.push(a);
+    loads.set(a.staffId, load);
+  }
+  return loads;
+}
+
 /** One student of one test who is entitled to a transcriber. */
 export interface TranscriberNeed<A = unknown> {
   testId: string;

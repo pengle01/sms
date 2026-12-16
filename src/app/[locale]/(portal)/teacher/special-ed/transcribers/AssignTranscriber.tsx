@@ -10,6 +10,8 @@ export interface TranscriberChoice {
   name: string;
   periods: number | null;
   lessons: number[];
+  /** Transcriptions already assigned to them this school year. */
+  assigned: number;
 }
 
 /**
@@ -43,11 +45,13 @@ export function AssignTranscriber({
       const r = await assignTranscriber(testId, studentId, value, room);
       if (!r.ok) setError(r.error);
     });
-  const remove = () =>
+  const remove = () => {
+    if (!confirm(t("cancelConfirm"))) return;
     startTransition(async () => {
       setError(null);
       await removeTranscriber(testId, studentId);
     });
+  };
 
   if (options.length === 0 && !current) {
     return <p className="text-xs text-amber-700">{t("nobodyFree")}</p>;
@@ -66,6 +70,7 @@ export function AssignTranscriber({
           {options.map((o) => (
             <option key={o.staffId} value={o.staffId}>
               {o.name}
+              {` · ${t("optionAssigned", { count: o.assigned })}`}
               {o.periods != null ? ` · ${t("optionPeriods", { count: o.periods })}` : ""}
               {" · "}
               {o.lessons.length > 0 ? t("optionLessons", { periods: o.lessons.join(", ") }) : t("optionNoLessons")}
@@ -105,11 +110,10 @@ export function AssignTranscriber({
             type="button"
             onClick={remove}
             disabled={pending}
-            title={t("remove")}
-            aria-label={t("remove")}
-            className="p-1 rounded-md text-slate-400 hover:text-red-600 hover:bg-red-50 disabled:opacity-40"
+            className="inline-flex items-center gap-1 h-8 px-3 rounded-md border border-red-200 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-40"
           >
-            <X className="w-4 h-4" />
+            <X className="w-3.5 h-3.5" />
+            {t("remove")}
           </button>
         )}
       </div>

@@ -8,8 +8,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { utcMidnight, fmtDisplayDate } from "@/lib/dates";
 import { canManageSpecialEdRegister } from "@/lib/specialEd";
-import { splitTranscriberNeeds, testPeriods } from "@/lib/transcribers";
-import { listTranscriberNeeds, listTranscribers, type TranscriberNeedRow } from "@/server/transcribers";
+import { splitTranscriberNeeds, testPeriods, transcriberLoads, transcriberTestLine } from "@/lib/transcribers";
+import { getSchoolYear } from "@/lib/schoolConfig";
+import { listTranscriberNeeds, listTranscribers, listTranscriptions, type TranscriberNeedRow } from "@/server/transcribers";
 import { AssignTranscriber } from "./AssignTranscriber";
 import { TranscriberListUpload } from "./TranscriberListUpload";
 
@@ -31,8 +32,25 @@ export default async function TranscribersPage({ params }: { params: Promise<{ l
   const tTests = await getTranslations("tests");
   const DOW = tTests.raw("dow") as string[];
 
-  const [needs, list] = await Promise.all([listTranscriberNeeds(utcMidnight()), listTranscribers()]);
+  const today = utcMidnight();
+  const year = await getSchoolYear();
+  const [needs, list, transcriptions] = await Promise.all([
+    listTranscriberNeeds(today),
+    listTranscribers(),
+    listTranscriptions(year.yearStart, year.yearEnd),
+  ]);
   const { pending, assigned } = splitTranscriberNeeds(needs);
+
+  // This school year's count per teacher: everyone on the list, plus anyone who
+  // has left it but was given a transcription. Busiest first.
+  const loads = transcriberLoads(transcriptions, today);
+  const listed = new Set(list.map((s) => s.id));
+  const loadRows = [
+    ...list.map((s) => ({ staffId: s.id, name: s.scheduleName ?? s.user?.name ?? "", listPeriods: s.transcriberPeriods, onList: true })),
+    ...[...loads].filter(([id]) => !listed.has(id)).map(([id, l]) => ({ staffId: id, name: l.items[0]!.staffName, listPeriods: null, onList: false })),
+  ]
+    .map((r) => ({ ...r, load: loads.get(r.staffId) }))
+    .sort((a, b) => (b.load?.total ?? 0) - (a.load?.total ?? 0) || a.name.localeCompare(b.name, "el"));
 
   const periodsLabel = (n: TranscriberNeedRow) => {
     const p = testPeriods(n.period, n.periodCount);
@@ -94,7 +112,7 @@ export default async function TranscribersPage({ params }: { params: Promise<{ l
                   <AssignTranscriber
                     testId={n.testId}
                     studentId={n.studentId}
-                    options={n.options}
+                    options={n.options.map((o) => ({ ...o, assigned: loads.get(o.staffId)?.total ?? 0 }))}
                     rooms={n.rooms}
                     current={n.assignment?.staffId}
                     currentRoom={n.assignment?.room}
@@ -147,18 +165,56 @@ export default async function TranscribersPage({ params }: { params: Promise<{ l
         </CardHeader>
         <CardContent className="space-y-4">
           <TranscriberListUpload />
-          {list.length === 0 ? (
-            <p className="text-sm text-slate-400">{t("listEmpty")}</p>
-          ) : (
-            <div className="flex flex-wrap gap-1.5">
-              {list.map((s) => (
-                <Badge key={s.id} variant="outline" className="text-xs bg-slate-50 text-slate-700 border-slate-200">
-                  {s.scheduleName ?? s.user?.name}
-                  {s.transcriberPeriods != null && (
-                    <span className="ml-1.5 text-slate-400">{t("optionPeriods", { count: s.transcriberPeriods })}</span>
-                  )}
-                </Badge>
-              ))}
+          {list.length === 0 && <p className="text-sm text-slate-400">{t("listEmpty")}</p>}
+          {loadRows.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-xs text-slate-500">{t("loadHint", { count: transcriptions.length })}</p>
+              <div className="overflow-x-auto rounded-lg border border-slate-200">
+                <table className="w-full text-sm min-w-[640px]">
+                  <thead>
+                    <tr className="border-b border-slate-100 text-left text-xs font-semibold text-slate-400 uppercase tracking-wide">
+                      <th className="px-4 py-2.5">{t("colTranscriber")}</th>
+                      <th className="px-4 py-2.5 text-right">{t("colTotal")}</th>
+                      <th className="px-4 py-2.5 text-right">{t("colPeriods")}</th>
+                      <th className="px-4 py-2.5 text-right">{t("colDone")}</th>
+                      <th className="px-4 py-2.5 text-right">{t("colUpcoming")}</th>
+                      <th className="px-4 py-2.5 text-right">{t("colListPeriods")}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-50">
+                    {loadRows.map(({ staffId, name, listPeriods, onList, load }) => (
+                      <tr key={staffId} className="align-top">
+                        <td className="px-4 py-2">
+                          {load ? (
+                            <details>
+                              <summary className="cursor-pointer font-medium text-slate-900">
+                                {name}
+                                {!onList && <span className="ml-2 text-xs font-normal text-slate-400">{t("offList")}</span>}
+                              </summary>
+                              <ul className="mt-1.5 mb-1 space-y-0.5 pl-4 text-xs text-slate-600">
+                                {load.items.map((i) => (
+                                  <li key={i.id} className={i.date < today ? "text-slate-400" : undefined}>
+                                    {transcriberTestLine({ ...i, dateLabel: fmtDisplayDate(i.date) })} · {i.studentName}
+                                  </li>
+                                ))}
+                              </ul>
+                            </details>
+                          ) : (
+                            <span className="text-slate-600">{name}</span>
+                          )}
+                        </td>
+                        <td className={`px-4 py-2 text-right tabular-nums ${load ? "font-semibold text-slate-900" : "text-slate-300"}`}>
+                          {load?.total ?? 0}
+                        </td>
+                        <td className="px-4 py-2 text-right tabular-nums text-slate-600">{load?.periods ?? "—"}</td>
+                        <td className="px-4 py-2 text-right tabular-nums text-slate-600">{load?.done ?? "—"}</td>
+                        <td className="px-4 py-2 text-right tabular-nums text-slate-600">{load?.upcoming ?? "—"}</td>
+                        <td className="px-4 py-2 text-right tabular-nums text-slate-400">{listPeriods ?? "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
         </CardContent>

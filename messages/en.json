@@ -2884,7 +2884,7 @@
     "choose": "Choose a transcriber…",
     "assign": "Assign",
     "change": "Change",
-    "remove": "Remove",
+    "remove": "Cancel transcription",
     "nobodyFree": "Nobody on the list is free at this time.",
     "optionPeriods": "{count} per.",
     "optionLessons": "lessons P{periods}",
@@ -2916,7 +2916,16 @@
     "inRoom": "Room {room}",
     "roomTaken": "The room is now in use",
     "assignErr_noRoom": "Choose a room.",
-    "busy_unavailable": "Not available in the timetable"
+    "busy_unavailable": "Not available in the timetable",
+    "optionAssigned": "{count, plural, one {# transcription} other {# transcriptions}}",
+    "loadHint": "Transcriptions assigned this school year: {count}. Click a name for the tests.",
+    "colTotal": "Transcriptions",
+    "colPeriods": "Periods",
+    "colDone": "Done",
+    "colUpcoming": "Upcoming",
+    "colListPeriods": "Periods in list",
+    "offList": "not on the list",
+    "cancelConfirm": "Cancel the transcription? The transcriber and the test's teacher will be notified, and the test goes back to pending."
   },
   "electives": {
     "title": "Electives",

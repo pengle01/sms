@@ -341,3 +341,37 @@ export async function myTranscriptions(staffId: string, from: Date) {
     orderBy: [{ test: { date: "asc" } }, { test: { period: "asc" } }],
   });
 }
+
+/** Every transcription assigned for a test in [from, to), soonest first. */
+export async function listTranscriptions(from: Date, to: Date) {
+  const rows = await db.testTranscriber.findMany({
+    where: { test: { date: { gte: from, lt: to } } },
+    select: {
+      id: true,
+      staffId: true,
+      staff: { select: { scheduleName: true, user: { select: { name: true } } } },
+      student: { select: { user: { select: { name: true } } } },
+      test: {
+        select: {
+          date: true,
+          period: true,
+          periodCount: true,
+          course: { select: { name: true } },
+          group: { select: { name: true } },
+        },
+      },
+    },
+    orderBy: [{ test: { date: "asc" } }, { test: { period: "asc" } }],
+  });
+  return rows.map((r) => ({
+    id: r.id,
+    staffId: r.staffId,
+    staffName: staffLabel(r.staff),
+    studentName: r.student.user?.name ?? "",
+    date: r.test.date,
+    period: r.test.period,
+    periodCount: r.test.periodCount,
+    courseName: r.test.course.name,
+    groupName: r.test.group.name,
+  }));
+}
