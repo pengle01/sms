@@ -476,8 +476,20 @@ export default async function StudentSchedulePage({
                 </CardTitle>
               </CardHeader>
               <CardContent>
+                {student.phone && (
+                  <div className="mb-1.5 flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                    <p className="text-sm font-medium text-slate-800">{t("studentPhone")}</p>
+                    <a
+                      href={`tel:${student.phone}`}
+                      className="flex-shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-medium hover:bg-emerald-100 whitespace-nowrap"
+                    >
+                      <Phone className="w-3.5 h-3.5" />
+                      {student.phone}
+                    </a>
+                  </div>
+                )}
                 {contacts.length === 0 ? (
-                  <p className="text-sm text-slate-400">{t("noPhones")}</p>
+                  !student.phone && <p className="text-sm text-slate-400">{t("noPhones")}</p>
                 ) : (
                   <ul className="space-y-1.5">
                     {contacts.map((c) => (

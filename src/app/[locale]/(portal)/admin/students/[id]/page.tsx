@@ -197,6 +197,7 @@ export default async function StudentDetailPage({
                 <Field label={t("address")}        value={student.address} />
                 <Field label={t("group")}          value={group?.name ?? null} />
                 <Field label={t("email")}          value={user.email} />
+                <Field label={t("studentPhone")}   value={student.phone} mono />
               </dl>
             </CardContent>
           </Card>

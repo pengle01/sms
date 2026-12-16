@@ -318,6 +318,9 @@ model StudentProfile {
   // deliberately NOT stored (GDPR data minimisation, 2026-08-03): the app has
   // no use for them, so they are neither imported nor kept. Do not re-add.
   address   String?
+  // The student's own phone, from the student file. Not an SMS recipient:
+  // messages go to the parents (smsContacts).
+  phone     String?
 
   parents                  ParentStudent[]
   testTranscribers         TestTranscriber[]

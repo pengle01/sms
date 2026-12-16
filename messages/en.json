@@ -1551,7 +1551,8 @@
     "testBig": "Big · 45 min",
     "testSmall": "Small · 20 min",
     "weeklyTimetable": "Weekly Timetable",
-    "room": "Room {room}"
+    "room": "Room {room}",
+    "studentPhone": "Student's phone"
   },
   "setup": {
     "pendingTitle": "Claim pending approval",
@@ -1910,7 +1911,10 @@
     "registryNoWarning": "The student import recognises the student by this number. Change it only to fix a mistake — and fix it in the import file too, or the next import will create a new student.",
     "accountsTitle": "Accounts per year",
     "accountsStudents": "Students with an account",
-    "accountsGuardians": "With a parent/guardian connected"
+    "accountsGuardians": "With a parent/guardian connected",
+    "studentPhone": "Student's phone",
+    "statStudentPhones": "Student phones",
+    "noStudentPhoneColumn": "The file has no “Κινητό (1) - Μαθητή” column: students' phones were not updated."
   },
   "adminAttendance": {
     "title": "Attendance",

@@ -24,6 +24,7 @@ export async function updateStudent(id: string, locale: string, portal: StudentE
   const groupId       = (formData.get("groupId") as string) || null;
   const gender        = (formData.get("gender") as string) || null;
   const address       = (formData.get("address") as string).trim() || null;
+  const phone         = ((formData.get("phone") as string | null) ?? "").trim() || null;
   const isActive      = formData.get("isActive") === "true";
 
   // Registry number is the unique import key — guard against collisions.
@@ -40,6 +41,7 @@ export async function updateStudent(id: string, locale: string, portal: StudentE
       ...(registryId ? { studentId: registryId } : {}),
       gender:         (gender === "MALE" || gender === "FEMALE") ? (gender as Gender) : null,
       address:        address,
+      phone,
       ...(groupId ? { group: { connect: { id: groupId } } } : { group: { disconnect: true } }),
       user: {
         update: {
@@ -93,7 +95,7 @@ export async function updateStudent(id: string, locale: string, portal: StudentE
     resource: "StudentProfile",
     resourceId: id,
     details: {
-      fields: ["registryId", "name", "email", "group", "gender", "address", "isActive", "parents"],
+      fields: ["registryId", "name", "email", "group", "gender", "address", "phone", "isActive", "parents"],
       portal,
       ...(registryNo ? { registryNo } : {}),
     },

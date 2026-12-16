@@ -7,7 +7,7 @@ import { Gender, ParentRole, Role } from "@/generated/prisma/enums";
 import { normalizePhone, evaluateDefaultSms, SMS_FLAG_REASON_EL, HOME_PHONE_NAME, importContactsFromRow, planContactImport } from "@/lib/smsContacts";
 import { revalidatePath } from "next/cache";
 import { writeAudit, requestMeta } from "@/server/audit";
-import { normRegistry } from "@/lib/studentImportSync";
+import { normRegistry, phoneCell, studentPhoneColumn } from "@/lib/studentImportSync";
 import {
   findMissingStudents,
   countActiveStudents,
@@ -24,6 +24,8 @@ export interface ImportResult {
   smsContactsCreated: number;
   /** Numbers already on record that took the file's parent name/role. */
   smsContactsUpdated: number;
+  /** Students whose own phone was in the file; null when the file has no such column. */
+  studentPhones: number | null;
   flaggedStudents: number;
   flagged: { studentId: string; name: string; reason: string }[];
   skipped: number;
@@ -37,7 +39,7 @@ export interface ImportResult {
   activeCount: number;
 }
 
-const EMPTY = { studentsCreated: 0, studentsUpdated: 0, groupsCreated: 0, smsContactsCreated: 0, smsContactsUpdated: 0, flaggedStudents: 0, flagged: [], skipped: 0, studentsReactivated: 0, missing: [], fileCount: 0, activeCount: 0 };
+const EMPTY = { studentsCreated: 0, studentsUpdated: 0, groupsCreated: 0, smsContactsCreated: 0, smsContactsUpdated: 0, studentPhones: null, flaggedStudents: 0, flagged: [], skipped: 0, studentsReactivated: 0, missing: [], fileCount: 0, activeCount: 0 };
 
 const COLS = {
   group:             "Τμήμα",
@@ -107,6 +109,9 @@ export async function importStudents(_prev: ImportResult | null, formData: FormD
   let skipped = 0;
   const errors: string[] = [];
 
+  const phoneColumn = studentPhoneColumn(Object.keys(rows[0] ?? {}));
+  let studentPhones = 0;
+
   const groupCache = new Map<string, string>();
   // Every registry number in the file — students not among them are offered for
   // deactivation. Collected before any write, so a row that fails still counts
@@ -170,7 +175,10 @@ export async function importStudents(_prev: ImportResult | null, formData: FormD
       // Identity documents, birth details and nationality are deliberately NOT
       // imported — the app has no use for them (GDPR data minimisation), and
       // any such columns still present in the spreadsheet are ignored.
+      // A blank phone cell leaves the number on record (it may have been typed in).
+      const phone = phoneColumn ? phoneCell(row[phoneColumn]) : null;
       const personalFields = {
+        ...(phone ? { phone } : {}),
         ...(groupId !== undefined ? { group: { connect: { id: groupId } } } : {}),
         gender:        parseGender(str(row, COLS.gender)),
       };
@@ -203,6 +211,7 @@ export async function importStudents(_prev: ImportResult | null, formData: FormD
       if (!student) continue;
       const studentId2 = student.id;
       presentProfileIds.push(studentId2);
+      if (phone) studentPhones++;
 
       // ── Parent SMS contacts ─────────────────────────────────────────────
       // Parents are NOT given login accounts at import. A parent account
@@ -298,6 +307,7 @@ export async function importStudents(_prev: ImportResult | null, formData: FormD
 
   return {
     success: true, studentsCreated, studentsUpdated, groupsCreated, smsContactsCreated, smsContactsUpdated, flaggedStudents,
+    studentPhones: phoneColumn ? studentPhones : null,
     flagged: flaggedList, skipped, errors,
     studentsReactivated, missing, fileCount: fileRegistries.size, activeCount,
   };

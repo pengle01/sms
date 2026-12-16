@@ -5,6 +5,8 @@ import {
   parentsLeftWithoutActiveChild,
   reactivatedByImport,
   looksPartial,
+  phoneCell,
+  studentPhoneColumn,
 } from "@/lib/studentImportSync";
 
 describe("normRegistry", () => {
@@ -80,5 +82,27 @@ describe("looksPartial", () => {
     expect(looksPartial(72, 980)).toBe(true);
     expect(looksPartial(950, 980)).toBe(false);
     expect(looksPartial(10, 0)).toBe(false);
+  });
+});
+
+describe("the student's own phone in the file", () => {
+  const file = ["Μητρώο", "Τηλέφωνο (1)", "Κινητό (2) - Πατέρα", "Κινητό (3) - Μητέρας", "τηλέφωνο SMS", "e-Mail (1) - Μαθητή"];
+
+  it("finds its column, however it is written", () => {
+    for (const h of ["Κινητό (1) - Μαθητή", "ΚΙΝΗΤΟ  ΜΑΘΗΤΗ", "Τηλέφωνο Μαθητή/τριας", "Κινητό (1)"]) {
+      expect(studentPhoneColumn([...file, h])).toBe(h);
+    }
+    expect(studentPhoneColumn(["Τηλέφωνο Μαθητή", "Κινητό Μαθητή"])).toBe("Κινητό Μαθητή");
+  });
+
+  it("never takes the home landline, a parent's phone or the SMS number", () => {
+    expect(studentPhoneColumn(file)).toBeNull();
+    expect(studentPhoneColumn(["Τηλέφωνο SMS μαθητή", "Κινητό γονέα μαθητή"])).toBeNull();
+  });
+
+  it("keeps a usable number and ignores the rest", () => {
+    expect(phoneCell(99123456)).toBe("99123456");
+    expect(phoneCell(" +357 99 123456 ")).toBe("+357 99 123456");
+    for (const v of ["", "-", 0, null, undefined, "δεν έχει"]) expect(phoneCell(v)).toBeNull();
   });
 });

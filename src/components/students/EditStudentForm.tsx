@@ -82,6 +82,7 @@ export async function EditStudentForm({ locale, id, portal }: { locale: string; 
                   </select>
                 </div>
                 <Field label={t("address")}      name="address"      defaultValue={student.address       ?? ""} />
+                <Field label={t("studentPhone")} name="phone" type="tel" defaultValue={student.phone ?? ""} mono />
               </div>
             </section>
 

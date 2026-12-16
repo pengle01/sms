@@ -2,7 +2,7 @@ import { db } from "@/server/db";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
-import { ChevronLeft, MapPin, Pencil } from "lucide-react";
+import { ChevronLeft, MapPin, Phone, Pencil } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { AccessCodeCard } from "@/components/access/AccessCodeCard";
 import { StudentTimetableCard } from "@/components/students/StudentTimetableCard";
@@ -60,6 +60,13 @@ export default async function OfficeStudentDetailPage({
               <p className="text-slate-600 text-sm mt-1.5 flex items-center gap-1.5">
                 <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                 {student.address}
+              </p>
+            )}
+            {student.phone && (
+              <p className="text-slate-600 text-sm mt-1.5 flex items-center gap-1.5">
+                <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                {tStudents("studentPhone")}:
+                <a href={`tel:${student.phone}`} className="text-emerald-700 hover:underline">{student.phone}</a>
               </p>
             )}
           </div>

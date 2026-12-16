@@ -13,6 +13,29 @@ export function normRegistry(v: unknown): string {
   return String(v).trim();
 }
 
+const plainHeader = (h: string) =>
+  h.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+
+/**
+ * The file's column with the student's OWN phone, or null. The file numbers its
+ * contacts — (1) student, (2) father, (3) mother — so this is «Κινητό (1) -
+ * Μαθητή» or close to it. «Τηλέφωνο (1)» alone is the home landline and
+ * «τηλέφωνο SMS» a parent's, so neither is taken.
+ */
+export function studentPhoneColumn(headers: readonly string[]): string | null {
+  const own = headers.filter((h) => {
+    const p = plainHeader(h);
+    return /κινητ|τηλ/.test(p) && !/sms|πατερ|μητερ|κηδεμ|γονε/.test(p) && (/μαθητ/.test(p) || /κινητ.*\(1\)/.test(p));
+  });
+  return own.find((h) => plainHeader(h).includes("κινητ")) ?? own[0] ?? null;
+}
+
+/** A phone cell as stored, or null when it holds no usable number ("-", "0", blank). */
+export function phoneCell(v: unknown): string | null {
+  const text = v === null || v === undefined ? "" : String(v).trim();
+  return text.replace(/\D/g, "").length >= 8 ? text : null;
+}
+
 export interface ActiveStudent {
   profileId: string;
   registry: string;

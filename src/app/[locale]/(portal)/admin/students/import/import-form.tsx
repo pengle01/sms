@@ -62,12 +62,14 @@ export function ImportForm() {
                   <Stat label={t("statStudentsCreated")} value={result.studentsCreated} />
                   <Stat label={t("statStudentsUpdated")} value={result.studentsUpdated} />
                   <Stat label={t("statGroupsCreated")}   value={result.groupsCreated} />
+                  {result.studentPhones !== null && <Stat label={t("statStudentPhones")} value={result.studentPhones} />}
                   <Stat label={t("statSmsContacts")}     value={result.smsContactsCreated} />
                   <Stat label={t("statSmsContactsUpdated")} value={result.smsContactsUpdated} />
                   <Stat label={t("statFlaggedSms")}      value={result.flaggedStudents} />
                   <Stat label={t("statRowsSkipped")}     value={result.skipped} />
                   <Stat label={t("statReactivated")}     value={result.studentsReactivated} />
                 </dl>
+                {result.studentPhones === null && <p className="mt-3 text-xs text-amber-700">{t("noStudentPhoneColumn")}</p>}
               </>
             ) : (
               <div className="flex items-center gap-2 text-red-700 font-medium">
