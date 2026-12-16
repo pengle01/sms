@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import {
-  Bell, FileWarning, CheckCircle2, CheckCheck, Clock, MessageSquare, ShieldAlert, UserPlus, Wrench,
+  Bell, FileWarning, CheckCircle2, CheckCheck, Clock, MessageSquare, ShieldAlert, UserPlus, Wrench, Pin, PinOff,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AttachmentList } from "@/components/attachments/AttachmentLink";
@@ -24,7 +24,24 @@ const TYPE_ICON: Record<string, React.ReactNode> = {
   SUBSTITUTION_DUTY_UNCOVERED: <ShieldAlert className="w-5 h-5 text-amber-500" />,
 };
 
-export function NotificationsBoard({ locale }: { locale: string }) {
+type Item = {
+  id: string;
+  type: string;
+  title: string;
+  body: string | null;
+  linkUrl: string | null;
+  noticedAt: Date | null;
+  pinnedAt: Date | null;
+  editedAt: Date | null;
+  createdAt: Date;
+  files: { id: string; filename: string; size: number }[];
+};
+
+/**
+ * The reader's notifications: pending and noticed. With `canPin` (staff) they
+ * can keep some in a section of their own on top, noticed or not.
+ */
+export function NotificationsBoard({ locale, canPin = false }: { locale: string; canPin?: boolean }) {
   const t = useTranslations("notifications");
   const tCommon = useTranslations("common");
   const tAuth = useTranslations("auth");
@@ -66,15 +83,88 @@ export function NotificationsBoard({ locale }: { locale: string }) {
     onError: (e) => toast.error(errorText(e)),
   });
 
-  const handleNotificationClick = (id: string, linkUrl: string | null) => {
-    if (linkUrl) router.push(`/${locale}${linkUrl}`);
-  };
+  const { mutate: setPinned, isPending: pinning } = trpc.notifications.setPinned.useMutation({
+    onSuccess: () => refetch(),
+    onError: (e) => toast.error(errorText(e)),
+  });
 
-  const active = data?.active ?? [];
-  const noticed = data?.noticed ?? [];
+  const isPinned = (n: Item) => canPin && n.pinnedAt !== null;
+  const all: Item[] = [...(data?.active ?? []), ...(data?.noticed ?? [])];
+  const pinned = all.filter(isPinned).sort((a, b) => b.pinnedAt!.getTime() - a.pinnedAt!.getTime());
+  const active = (data?.active ?? []).filter((n) => !isPinned(n));
+  const noticed = (data?.noticed ?? []).filter((n) => !isPinned(n));
+
+  const row = (n: Item) => (
+    <div key={n.id} className={cn("flex items-start gap-4 px-5 py-4", n.noticedAt && !isPinned(n) && "opacity-70")}>
+      <div className="flex-shrink-0 mt-0.5">{TYPE_ICON[n.type] ?? <Bell className="w-5 h-5 text-slate-400" />}</div>
+
+      <div
+        className={cn("flex-1 min-w-0", n.linkUrl && "cursor-pointer")}
+        onClick={() => n.linkUrl && router.push(`/${locale}${n.linkUrl}`)}
+      >
+        <p className={cn("text-sm font-semibold", n.noticedAt ? "text-slate-700" : "text-slate-900")}>
+          {n.title}
+          {n.editedAt && <span className="ml-2 text-xs font-medium text-amber-700">{t("edited")}</span>}
+        </p>
+        {n.body && <p className={cn("text-sm mt-0.5", n.noticedAt ? "text-slate-400" : "text-slate-500")}>{n.body}</p>}
+        {n.files.length > 0 && (
+          <div onClick={(e) => e.stopPropagation()}>
+            <AttachmentList files={n.files} className="mt-2" />
+          </div>
+        )}
+        <p className="text-xs text-slate-400 mt-1 flex items-center gap-1">
+          <Clock className="w-3 h-3" />
+          {timeAgo(n.createdAt)}
+        </p>
+      </div>
+
+      {canPin && (
+        <button
+          type="button"
+          onClick={() => setPinned({ id: n.id, pinned: !n.pinnedAt })}
+          disabled={pinning}
+          aria-label={n.pinnedAt ? t("unpin") : t("pin")}
+          title={n.pinnedAt ? t("unpin") : t("pin")}
+          className={cn(
+            "flex-shrink-0 p-1.5 rounded-lg hover:bg-slate-100 transition-colors touch-manipulation",
+            n.pinnedAt ? "text-amber-600" : "text-slate-400 hover:text-slate-700",
+          )}
+        >
+          {n.pinnedAt ? <PinOff className="w-4 h-4" /> : <Pin className="w-4 h-4" />}
+        </button>
+      )}
+
+      {n.noticedAt ? (
+        <div className="flex-shrink-0 text-right">
+          <p className="text-xs text-slate-400 font-medium">{t("noticedAt")}</p>
+          <p className="text-xs text-slate-500">{fmtDisplayDateTime(n.noticedAt)}</p>
+        </div>
+      ) : (
+        <button
+          onClick={() => markNoticed({ id: n.id })}
+          className="flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700 text-slate-500 text-xs font-medium transition-colors touch-manipulation"
+        >
+          <CheckCheck className="w-3.5 h-3.5" />
+          {t("markNoticed")}
+        </button>
+      )}
+    </div>
+  );
 
   return (
     <div className="space-y-4">
+      {pinned.length > 0 && (
+        <section className="space-y-2">
+          <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400">
+            <Pin className="w-3.5 h-3.5" />
+            {t("pinned", { count: pinned.length })}
+          </h3>
+          <div className="rounded-2xl border border-amber-200 bg-amber-50/40 overflow-hidden divide-y divide-amber-100">
+            {pinned.map(row)}
+          </div>
+        </section>
+      )}
+
       {/* Tabs */}
       <div className="flex items-center gap-1 bg-slate-100 rounded-xl p-1 w-fit">
         <button
@@ -131,44 +221,7 @@ export function NotificationsBoard({ locale }: { locale: string }) {
             </div>
           ) : (
             <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden divide-y divide-slate-100">
-              {active.map((n) => (
-                <div key={n.id} className="flex items-start gap-4 px-5 py-4">
-                  {/* Icon */}
-                  <div className="flex-shrink-0 mt-0.5">
-                    {TYPE_ICON[n.type] ?? <Bell className="w-5 h-5 text-slate-400" />}
-                  </div>
-
-                  {/* Content */}
-                  <div
-                    className={cn("flex-1 min-w-0", n.linkUrl && "cursor-pointer")}
-                    onClick={() => n.linkUrl && handleNotificationClick(n.id, n.linkUrl)}
-                  >
-                    <p className="text-sm font-semibold text-slate-900">
-                      {n.title}
-                      {n.editedAt && <span className="ml-2 text-xs font-medium text-amber-700">{t("edited")}</span>}
-                    </p>
-                    {n.body && <p className="text-sm text-slate-500 mt-0.5">{n.body}</p>}
-                    {n.files.length > 0 && (
-                      <div onClick={(e) => e.stopPropagation()}>
-                        <AttachmentList files={n.files} className="mt-2" />
-                      </div>
-                    )}
-                    <p className="text-xs text-slate-400 mt-1 flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
-                      {timeAgo(n.createdAt)}
-                    </p>
-                  </div>
-
-                  {/* Notice button */}
-                  <button
-                    onClick={() => markNoticed({ id: n.id })}
-                    className="flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700 text-slate-500 text-xs font-medium transition-colors touch-manipulation"
-                  >
-                    <CheckCheck className="w-3.5 h-3.5" />
-                    {t("markNoticed")}
-                  </button>
-                </div>
-              ))}
+              {active.map(row)}
             </div>
           )}
         </div>
@@ -186,38 +239,7 @@ export function NotificationsBoard({ locale }: { locale: string }) {
             </div>
           ) : (
             <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden divide-y divide-slate-100">
-              {noticed.map((n) => (
-                <div key={n.id} className="flex items-start gap-4 px-5 py-4 opacity-70">
-                  {/* Icon */}
-                  <div className="flex-shrink-0 mt-0.5">
-                    {TYPE_ICON[n.type] ?? <Bell className="w-5 h-5 text-slate-400" />}
-                  </div>
-
-                  {/* Content */}
-                  <div
-                    className={cn("flex-1 min-w-0", n.linkUrl && "cursor-pointer")}
-                    onClick={() => n.linkUrl && handleNotificationClick(n.id, n.linkUrl)}
-                  >
-                    <p className="text-sm font-semibold text-slate-700">
-                      {n.title}
-                      {n.editedAt && <span className="ml-2 text-xs font-medium text-amber-700">{t("edited")}</span>}
-                    </p>
-                    {n.body && <p className="text-sm text-slate-400 mt-0.5">{n.body}</p>}
-                    {n.files.length > 0 && (
-                      <div onClick={(e) => e.stopPropagation()}>
-                        <AttachmentList files={n.files} className="mt-2" />
-                      </div>
-                    )}
-                    <p className="text-xs text-slate-400 mt-1">{timeAgo(n.createdAt)}</p>
-                  </div>
-
-                  {/* Noticed date */}
-                  <div className="flex-shrink-0 text-right">
-                    <p className="text-xs text-slate-400 font-medium">{t("noticedAt")}</p>
-                    <p className="text-xs text-slate-500">{n.noticedAt ? fmtDisplayDateTime(n.noticedAt) : ""}</p>
-                  </div>
-                </div>
-              ))}
+              {noticed.map(row)}
             </div>
           )}
         </div>

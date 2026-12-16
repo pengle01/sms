@@ -184,7 +184,7 @@ export async function StaffNotificationsHub({
                       {t("newMessage")}
                     </Link>
                   )}
-                  <NotificationsBoard locale={locale} />
+                  <NotificationsBoard locale={locale} canPin />
                   {/* Sent staff-notification history lives under Notifications (received vs sent),
                       collapsed by default so it doesn't crowd the inbox. */}
                   <details className="group border-t border-slate-100 pt-4">
@@ -204,7 +204,7 @@ export async function StaffNotificationsHub({
           ]}
         />
       ) : (
-        <NotificationsBoard locale={locale} />
+        <NotificationsBoard locale={locale} canPin />
       )}
     </div>
   );

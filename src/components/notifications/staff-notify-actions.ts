@@ -150,10 +150,10 @@ export async function editStaffNotification(id: string, formData: FormData): Pro
   // The whole batch: the rows the sent history shows as one message.
   const rows = await db.notification.findMany({
     where: { senderId: auth.userId, type: "STAFF_MESSAGE", title: sent.title, body: sent.body },
-    select: { id: true, userId: true, user: { select: { isActive: true } } },
+    select: { id: true, userId: true, pinnedAt: true, user: { select: { isActive: true } } },
   });
   const recipients = [...new Set(rows.filter((r) => r.user.isActive).map((r) => r.userId))];
-  await deliver(auth.userId, title, body, files.final, recipients, rows.map((r) => r.id));
+  await deliver(auth.userId, title, body, files.final, recipients, rows);
   await dropOrphanFiles(files.removed);
   await writeAudit({
     ...(await requestMeta()),
@@ -184,7 +184,8 @@ async function ownedFileIds(formData: FormData, userId: string, back: string): P
  * One notification per recipient, signed with the sender's timetable coding.
  * createMany cannot write relations, so attachments force one create each; in a
  * transaction so a partial send is impossible (at most ~130 teachers).
- * `replaces`: the rows an edited message takes the place of.
+ * `replaces`: the rows an edited message takes the place of; whoever had
+ * pinned theirs finds the new one pinned.
  */
 async function deliver(
   senderUserId: string,
@@ -192,7 +193,7 @@ async function deliver(
   body: string,
   fileIds: string[],
   recipientIds: string[],
-  replaces: string[] = [],
+  replaces: { id: string; userId: string; pinnedAt: Date | null }[] = [],
 ) {
   const sender = await db.user.findUnique({
     where: { id: senderUserId },
@@ -201,6 +202,7 @@ async function deliver(
   const signature = sender?.staffProfile?.scheduleName ?? sender?.name ?? "";
   const signedBody = signBody(body, signature);
   const editedAt = replaces.length > 0 ? new Date() : null;
+  const pins = new Map(replaces.flatMap((r) => (r.pinnedAt ? [[r.userId, r.pinnedAt] as const] : [])));
   await db.$transaction([
     ...recipientIds.map((id) =>
       db.notification.create({
@@ -212,12 +214,13 @@ async function deliver(
           body: signedBody,
           read: false,
           editedAt,
+          pinnedAt: pins.get(id) ?? null,
           // The files are stored once; every recipient's row links to the same rows.
           files: { connect: fileIds.map((f) => ({ id: f })) },
         },
         select: { id: true },
       }),
     ),
-    ...(replaces.length > 0 ? [db.notification.deleteMany({ where: { id: { in: replaces } } })] : []),
+    ...(replaces.length > 0 ? [db.notification.deleteMany({ where: { id: { in: replaces.map((r) => r.id) } } })] : []),
   ]);
 }

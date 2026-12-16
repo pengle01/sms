@@ -1242,6 +1242,8 @@ model Notification {
   files     StoredFile[] @relation("NotificationFiles")
   // Set on a staff message its sender edited: this row replaced the original.
   editedAt  DateTime?
+  // The recipient keeps it on top of their list, noticed or not.
+  pinnedAt  DateTime?
 
   @@index([userId, read])
   @@index([userId, noticedAt])

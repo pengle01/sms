@@ -1097,7 +1097,10 @@
     "noticedAt": "Acknowledged",
     "referralCreated": "New referral",
     "referralResolved": "Referral resolved",
-    "edited": "Edited"
+    "edited": "Edited",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "pinned": "Pinned ({count})"
   },
   "messages": {
     "title": "Messages",

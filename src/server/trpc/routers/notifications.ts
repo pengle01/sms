@@ -60,6 +60,16 @@ export const notificationsRouter = createTRPCRouter({
       });
     }),
 
+  /** Keep a notification on top of the caller's own list, or let it go. */
+  setPinned: protectedProcedure
+    .input(z.object({ id: z.string(), pinned: z.boolean() }))
+    .mutation(async ({ ctx, input }) => {
+      return ctx.db.notification.updateMany({
+        where: { id: input.id, userId: ctx.session.user.id },
+        data: { pinnedAt: input.pinned ? new Date() : null },
+      });
+    }),
+
   markAllNoticed: protectedProcedure.mutation(async ({ ctx }) => {
     return ctx.db.notification.updateMany({
       where: { userId: ctx.session.user.id, noticedAt: null },
