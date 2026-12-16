@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseCourseCell } from "@/lib/timetableParse";
+import { parseCourseCell, readTimetableCell } from "@/lib/timetableParse";
 
 describe("parseCourseCell", () => {
   it("parses a regular lesson and strips the weekly-hours parenthetical", () => {
@@ -25,5 +25,35 @@ describe("parseCourseCell", () => {
   it("returns null for cells without a room/course separator", () => {
     expect(parseCourseCell("Στηριξή")).toBeNull();
     expect(parseCourseCell("")).toBeNull();
+  });
+});
+
+describe("readTimetableCell", () => {
+  it("reads a lesson from the two rows", () => {
+    expect(readTimetableCell(" ΗΥ1 ", "112 / Δίκτυα (2)")).toEqual({ kind: "lesson", groupName: "ΗΥ1", room: "112", courseName: "Δίκτυα" });
+  });
+
+  it("reads --- as not available, in either row or both", () => {
+    for (const [top, bottom] of [["---", ""], ["", "---"], ["---", "---"], [" - - - ", "--- / ---"], ["–––", undefined], ["—--", "Συντονισμός"]]) {
+      expect(readTimetableCell(top, bottom)).toEqual({ kind: "unavailable" });
+    }
+  });
+
+  it("reads *** as the missing 8th period, not as unavailable", () => {
+    for (const [top, bottom] of [["***", ""], ["", "***"], ["***", "***"], ["***", "*** / ***"]]) {
+      expect(readTimetableCell(top, bottom)).toEqual({ kind: "padding" });
+    }
+  });
+
+  it("leaves a free period and a lone class as empty", () => {
+    expect(readTimetableCell("", "")).toEqual({ kind: "empty" });
+    expect(readTimetableCell(undefined, undefined)).toEqual({ kind: "empty" });
+    expect(readTimetableCell("ΗΥ1", "")).toEqual({ kind: "empty" });
+  });
+
+  it("reports a mark that contradicts a real class or lesson, never inventing a class", () => {
+    expect(readTimetableCell("ΗΥ1", "---")).toEqual({ kind: "unreadable" });
+    expect(readTimetableCell("***", "112 / Δίκτυα (2)")).toEqual({ kind: "unreadable" });
+    expect(readTimetableCell("ΗΥ1", "χωρίς αίθουσα")).toEqual({ kind: "unreadable" });
   });
 });

@@ -13,6 +13,7 @@ import { getPeriodsPerDay } from "@/lib/schoolConfig";
 import { HomegroupPicker } from "@/components/attendance/HomegroupPicker";
 import { getDayOverrides } from "@/server/substitutions";
 import { myTranscriptions } from "@/server/transcribers";
+import { unavailableWeek } from "@/server/unavailability";
 import { staffDisplayName } from "@/lib/staffName";
 import { testPeriods } from "@/lib/transcribers";
 import { loadAdHocCovers } from "@/server/adHocCovers";
@@ -150,6 +151,7 @@ export default async function TeacherDashboardPage({
   ]);
 
   const todaySlots = allSlots.filter((s) => s.dayOfWeek === todayDow);
+  const unavailable = await unavailableWeek(staff?.scheduleName);
   // A permit's pre-marked absence is not the register — only a real one ticks the lesson.
   const markedSlotIds = new Set(markedRaw.filter((r) => isRegisterRow(r)).map((r) => r.timetableSlotId));
 
@@ -547,7 +549,11 @@ export default async function TeacherDashboardPage({
                           <span className="w-5 flex-shrink-0 text-center text-sm font-semibold text-slate-200">
                             {period}
                           </span>
-                          <span className="text-sm italic text-slate-300">{t("freePeriod")}</span>
+                          {unavailable.has(`${todayDow}:${dbPeriod}`) ? (
+                            <span className="text-sm italic text-slate-400">{t("unavailablePeriod")}</span>
+                          ) : (
+                            <span className="text-sm italic text-slate-300">{t("freePeriod")}</span>
+                          )}
                           {/* quiet entry to spontaneously cover a class this period */}
                           <Link
                             href={`/${locale}/teacher/attendance/mark?period=${dbPeriod}&claim=1`}

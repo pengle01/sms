@@ -6,11 +6,13 @@
 //   1. RELEASE      — vacancy at the day's last period → the class is released.
 //   2. STUDY_HALL   — second of two consecutive vacancies for the same class →
 //                     Φ/δι with the on-duty deputy.
-//   3. SWAP         — another teacher has the SAME class at the last period →
+//   3. SWAP         — another teacher has the SAME class at the last period and
+//                     is free at the vacancy →
 //                     that lesson moves up into the vacancy; the class's last
 //                     period is released.
 //   4. SUPPORT_MERGE— support classes (ΣΤ…) → students join their regular class.
-//   5. COVER        — pick a substitute: free that period, not absent/exempt,
+//   5. COVER        — pick a substitute: free that period (no lesson, not marked
+//                     «---» in the timetable), not absent/exempt,
 //                     no substitution in the last 7 days (or earlier in this
 //                     plan), quota remaining; ranked by tier (≤3 lessons today +
 //                     same specialty, ≤3 lessons, ≤4 lessons, rest), tie-broken
@@ -191,6 +193,30 @@ export function vacanciesFor(
 
 // ── The planner ──────────────────────────────────────────────────────────────
 
+/** Why a teacher picked by hand would clash with a period, or null when free. */
+export type CoverConflict = "away" | "unavailable" | "lesson" | "cover";
+
+export function coverConflict(
+  staffId: string,
+  period: number,
+  day: {
+    /** Absent or exempt: staffId → periods, empty = the whole day. */
+    away: ReadonlyMap<string, readonly number[]>;
+    /** The rest as `${staffId}:${period}`. */
+    unavailable: ReadonlySet<string>;
+    lessons: ReadonlySet<string>;
+    covers: ReadonlySet<string>;
+  },
+): CoverConflict | null {
+  const away = day.away.get(staffId);
+  if (away && (away.length === 0 || away.includes(period))) return "away";
+  const key = `${staffId}:${period}`;
+  if (day.unavailable.has(key)) return "unavailable";
+  if (day.lessons.has(key)) return "lesson";
+  if (day.covers.has(key)) return "cover";
+  return null;
+}
+
 export interface BuildPlanInput {
   dateIso: string;
   dow: number; // 1–5
@@ -198,6 +224,8 @@ export interface BuildPlanInput {
   slots: SubSlot[]; // every timetable slot of that weekday
   teachers: SubTeacher[]; // all registered staff (pool candidates among them)
   requests: SubRequest[];
+  /** `${staffId}:${period}` the timetable marks «---» that weekday: never assigned. */
+  unavailablePeriods?: ReadonlySet<string>;
   rooms?: Room[]; // relocation candidates for room-change cascades (the school room list)
 }
 
@@ -213,8 +241,9 @@ export function buildPlan(input: BuildPlanInput): PlanEntryDraft[] {
   for (const s of slots) {
     if (s.staffId) lessonsToday.set(s.staffId, (lessonsToday.get(s.staffId) ?? 0) + 1);
   }
-  // Which (staffId, period) pairs are busy that day
-  const busy = new Set<string>();
+  // Which (staffId, period) pairs are busy that day: own lessons, the periods
+  // marked «---», and what this plan hands out as it goes
+  const busy = new Set<string>(input.unavailablePeriods);
   for (const s of slots) {
     if (s.staffId) busy.add(`${s.staffId}:${s.period}`);
   }
@@ -277,9 +306,11 @@ export function buildPlan(input: BuildPlanInput): PlanEntryDraft[] {
         s.groupId === v.slot.groupId &&
         s.staffId !== null &&
         s.staffId !== v.slot.staffId &&
-        !unavailable.has(s.staffId)
+        !unavailable.has(s.staffId) &&
+        !busy.has(`${s.staffId}:${p}`)
     );
     if (swapSlot) {
+      busy.add(`${swapSlot.staffId}:${p}`);
       entries.push({
         kind: "SWAP",
         ...baseFields(v),
@@ -350,6 +381,7 @@ export function buildPlan(input: BuildPlanInput): PlanEntryDraft[] {
     const pick = candidates[0];
     if (pick) {
       assignedThisPlan.add(pick.t.staffId);
+      busy.add(`${pick.t.staffId}:${p}`);
       extraYearCount.set(pick.t.staffId, (extraYearCount.get(pick.t.staffId) ?? 0) + 1);
       const tierLabel = [
         `≤3 μαθήματα σήμερα + ίδια ειδικότητα (${absentPrefix})`,

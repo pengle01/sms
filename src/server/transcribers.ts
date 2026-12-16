@@ -9,6 +9,7 @@ import { isLessonCancelled } from "@/lib/homegroupPeriod";
 import { dutyDowFor } from "@/lib/dutyRoster";
 import { requestActiveOn } from "@/lib/substitutions";
 import { getRooms } from "@/server/rooms";
+import { loadUnavailability } from "@/server/unavailability";
 import {
   busyReason,
   coversPeriod,
@@ -68,7 +69,7 @@ export async function loadTranscriberDay(date: Date, staffIds: readonly string[]
   const ids = [...staffIds];
   const dow = dutyDowFor(date);
   const dateIso = iso(date);
-  const [daySlots, meeting, requests, covers, assigned, moved] = await Promise.all([
+  const [daySlots, meeting, requests, covers, assigned, moved, marks] = await Promise.all([
     dow
       ? db.timetableSlot.findMany({ where: { dayOfWeek: dow }, select: { staffId: true, period: true, room: true } })
       : Promise.resolve([]),
@@ -102,6 +103,7 @@ export async function loadTranscriberDay(date: Date, staffIds: readonly string[]
       where: { plan: { date, status: "FINAL" }, period: { not: null }, newRoom: { not: null } },
       select: { period: true, newRoom: true },
     }),
+    dow ? loadUnavailability(dow) : Promise.resolve([]),
   ]);
   const held = daySlots.filter((s) => !isLessonCancelled(s.period, meeting));
   const slots = held.filter((s) => s.staffId && ids.includes(s.staffId));
@@ -144,6 +146,7 @@ export async function loadTranscriberDay(date: Date, staffIds: readonly string[]
     commitments.set(id, {
       awayAllDay: away.some((r) => r.periods.length === 0),
       awayPeriods: away.flatMap((r) => r.periods),
+      unavailablePeriods: marks.filter((m) => m.staffIds.includes(id)).map((m) => m.period),
       lessonPeriods: slots.filter((s) => s.staffId === id).map((s) => s.period),
       coverPeriods: covers.filter((c) => c.substituteStaffId === id).map((c) => c.period!),
       transcribingPeriods: transcribing.filter((t) => t.staffId === id).flatMap((t) => t.periods),

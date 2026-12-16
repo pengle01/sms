@@ -530,6 +530,19 @@ model TimetableSlot {
   @@index([removedAt])
 }
 
+// A period the timetable marks «---» for a teacher: not at school, or busy with
+// something else, so never to be given a cover, a transcription or an exchange.
+// Keyed by the timetable name, like TimetableSlot.staffName, so it holds before
+// the teacher has an account. Replaced by each timetable import.
+model StaffUnavailability {
+  id        String @id @default(cuid())
+  staffName String
+  dayOfWeek Int // 1=Mon … 5=Fri
+  period    Int // 1-based
+
+  @@unique([staffName, dayOfWeek, period])
+}
+
 // ─── Attendance ───────────────────────────────────────────────────────────────
 
 model Attendance {

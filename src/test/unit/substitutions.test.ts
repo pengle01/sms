@@ -10,6 +10,7 @@ import {
   buildPlan,
   type SubRequest,
   type SubSlot,
+  coverConflict,
   type SubTeacher,
   type BuildPlanInput,
 } from "@/lib/substitutions";
@@ -400,5 +401,56 @@ describe("isPoolEligible — management without a name marker", () => {
 
   it("still excludes a marked deputy whatever the role flag says", () => {
     expect(isPoolEligible("ΗΥ-ΜΑΣΙΑ Μ. ΒΔ", null, false)).toBe(false);
+  });
+});
+
+describe("periods marked --- in the timetable", () => {
+  const cover = (unavailablePeriods?: Set<string>) =>
+    buildPlan(
+      planInput({
+        slots: [slot({ staffId: "a", period: 2 }), slot({ staffId: "sub", period: 1, groupId: "G2" })],
+        teachers: [teacher({ staffId: "a" }), teacher({ staffId: "sub" })],
+        requests: [absence("a")],
+        unavailablePeriods,
+      }),
+    )[0]!;
+
+  it("never picks a teacher marked --- in that period", () => {
+    expect(cover().substituteStaffId).toBe("sub");
+    expect(cover(new Set(["sub:3"])).substituteStaffId).toBe("sub");
+    expect(cover(new Set(["sub:2"])).kind).toBe("STUDY_HALL");
+  });
+
+  const swap = (over: Partial<BuildPlanInput>, extra: SubSlot[] = []) =>
+    buildPlan(
+      planInput({
+        slots: [slot({ staffId: "a", period: 3, groupId: "G1" }), slot({ staffId: "b", period: LAST, groupId: "G1" }), ...extra],
+        teachers: [teacher({ staffId: "a" }), teacher({ staffId: "b" })],
+        requests: [absence("a")],
+        ...over,
+      }),
+    ).some((e) => e.kind === "SWAP");
+
+  it("moves a last-period lesson up only when its teacher is free then", () => {
+    expect(swap({})).toBe(true);
+    expect(swap({ unavailablePeriods: new Set(["b:3"]) })).toBe(false);
+    expect(swap({}, [slot({ staffId: "b", period: 3, groupId: "G2" })])).toBe(false); // own lesson
+  });
+});
+
+describe("coverConflict", () => {
+  const day = {
+    away: new Map<string, number[]>([["all", []], ["part", [2]]]),
+    unavailable: new Set(["u:2"]),
+    lessons: new Set(["l:2"]),
+    covers: new Set(["c:2"]),
+  };
+  it("says why a teacher picked by hand is not free", () => {
+    expect(["all", "part", "u", "l", "c", "free"].map((id) => coverConflict(id, 2, day))).toEqual([
+      "away", "away", "unavailable", "lesson", "cover", null,
+    ]);
+  });
+  it("is free in the other periods", () => {
+    expect(["part", "u", "l", "c"].map((id) => coverConflict(id, 3, day))).toEqual([null, null, null, null]);
   });
 });

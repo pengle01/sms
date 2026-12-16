@@ -9,6 +9,7 @@ import { groupByPeriod } from "@/lib/periods";
 import { coverMarkedKeys, type AdHocCover } from "@/lib/coverMarked";
 import { REGISTER_SELECT, isRegisterRow } from "@/lib/exitPermit";
 import { loadAdHocCovers } from "@/server/adHocCovers";
+import { unavailableWeek } from "@/server/unavailability";
 import { rowsForDay, storedPeriodAt, isMeetingRow, isLessonCancelled } from "@/lib/homegroupPeriod";
 import { getHomegroupOptions, ownHomegroups } from "@/server/homegroupPeriod";
 import { HomegroupPicker } from "@/components/attendance/HomegroupPicker";
@@ -97,6 +98,7 @@ export default async function TeacherSchedulePage({
     : [];
 
   // dow → period → EVERY lesson then (combined groups can share a period)
+  const unavailable = await unavailableWeek(staff?.scheduleName);
   const slotMap: Record<number, Map<number, Slot[]>> = {};
   for (let dow = 1; dow <= 5; dow++) slotMap[dow] = groupByPeriod(slots.filter((s) => s.dayOfWeek === dow));
 
@@ -618,6 +620,8 @@ export default async function TeacherSchedulePage({
                           </div>
                         )}
                       </div>
+                    ) : unavailable.has(`${dow}:${dbPeriod}`) && !isMeeting ? (
+                      <p className="px-3 py-2.5 text-xs italic text-slate-400">{t("unavailablePeriod")}</p>
                     ) : null;
 
                     return (

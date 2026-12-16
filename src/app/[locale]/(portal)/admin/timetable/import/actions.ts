@@ -15,7 +15,7 @@ import {
   type HandoverDesignation,
   type HandoverEntry,
 } from "@/lib/teacherHandover";
-import { parseCourseCell } from "@/lib/timetableParse";
+import { readTimetableCell } from "@/lib/timetableParse";
 import {
   claimAfterUpdate,
   newStaffProfileNames,
@@ -42,6 +42,8 @@ export interface ScheduleImportResult {
   slotsRemoved: number;
   /** Lessons no longer in the file, hidden to keep their attendance history. */
   slotsRetired: number;
+  /** Periods marked «---»: the teacher is not available. */
+  unavailablePeriods: number;
   /** Why nothing was removed, when the file did not look complete. */
   removalSkipped: RemovalSkipReason | null;
   /** Teachers no longer in the file's roster — no longer offered at sign-up. */
@@ -82,6 +84,7 @@ const EMPTY_RESULT = {
   groupsCreated: 0,
   slotsRemoved: 0,
   slotsRetired: 0,
+  unavailablePeriods: 0,
   removalSkipped: null,
   staffLeft: 0,
   handovers: 0,
@@ -137,11 +140,9 @@ export async function previewTeacherHandover(formData: FormData): Promise<Handov
   let unreadable = 0;
   for (const { teacherRow, detailRow } of blocks) {
     for (let col = SLOT_START; col <= SLOT_END; col++) {
-      const group = String(teacherRow[col] ?? "").trim();
-      const course = String(detailRow[col] ?? "").trim();
-      if (!group || !course) continue;
-      if (parseCourseCell(course)) lessons++;
-      else unreadable++;
+      const { kind } = readTimetableCell(teacherRow[col], detailRow[col]);
+      if (kind === "lesson") lessons++;
+      else if (kind === "unreadable") unreadable++;
     }
   }
   const guard = removalGuard({
@@ -233,6 +234,8 @@ export async function importSchedule(
   // Every lesson the file contains. The file is the whole timetable: current
   // lessons not in this set are removed after the loop.
   const seenSlotIds = new Set<string>();
+  // Periods marked «---», per teacher.
+  const unavailable: { staffName: string; dayOfWeek: number; period: number }[] = [];
   let cellErrors = 0;
   const unreadableCells: string[] = [];
   // Every group name in the file, to check the support prefixes' spelling.
@@ -286,26 +289,26 @@ export async function importSchedule(
     importedStaffNames.add(staffName);
 
     for (let col = SLOT_START; col <= SLOT_END; col++) {
-      const groupCell  = String(teacherRow[col] ?? "").trim();
-      const courseCell = String(detailRow[col]  ?? "").trim();
-      if (!groupCell || !courseCell) continue;
-
       const { dayOfWeek, period } = slotPosition(col);
-      const parsed = parseCourseCell(courseCell);
-      if (!parsed) {
+      const parsed = readTimetableCell(teacherRow[col], detailRow[col]);
+      if (parsed.kind === "empty" || parsed.kind === "padding") continue;
+      if (parsed.kind === "unavailable") {
+        unavailable.push({ staffName, dayOfWeek, period });
+        continue;
+      }
+      if (parsed.kind === "unreadable") {
         // A class with no readable "room / lesson" under it: this lesson can't be
         // imported, so it must not count as removed either.
         unreadableCells.push(`${staffName} ${DAYS[dayOfWeek - 1]} P${period}`);
         continue;
       }
 
-      const { room, courseName } = parsed;
+      const { room, courseName, groupName } = parsed;
 
       // Group codes: full code from the cell is the Group name.
       // A cell can hold a single code; combined codes like "ΜΟ2α+ΜΟ2β" are treated
       // as ONE group (the combined class). This matches how the student-enrollment
       // file will reference them.
-      const groupName = groupCell;
       seenGroupNames.add(groupName);
 
       try {
@@ -423,6 +426,18 @@ export async function importSchedule(
     }
   }
 
+  // The «---» periods replace the previous ones: everyone's when the file is the
+  // whole timetable, else only those of the teachers in it. Out-of-step rows may
+  // belong to the wrong teacher, so then the old marks stay.
+  if (desyncRows.length === 0) {
+    await db.$transaction([
+      db.staffUnavailability.deleteMany({
+        where: removalSkipped ? { staffName: { in: [...importedStaffNames] } } : {},
+      }),
+      db.staffUnavailability.createMany({ data: unavailable, skipDuplicates: true }),
+    ]);
+  }
+
   // The Καθηγητής column is the school's staff roster, not just a label on a
   // lesson. Someone with no teaching hours — a counselor — produces no slot, and
   // a roster derived from slots loses them: they cannot claim their name at
@@ -486,6 +501,7 @@ export async function importSchedule(
   return {
     success: true, slotsCreated, slotsUpdated, slotsLinked, slotsReleased, staffProfilesCreated, coursesCreated, groupsCreated,
     slotsRemoved, slotsRetired, removalSkipped, staffLeft,
+    unavailablePeriods: desyncRows.length === 0 ? unavailable.length : 0,
     handovers: handover.applied, testsHandedOver: handover.testsMoved, errors,
   };
 }

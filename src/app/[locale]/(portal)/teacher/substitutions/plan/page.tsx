@@ -11,7 +11,11 @@ import { SCHOOL_ABSENCE_SOURCE, readImportMeta } from "@/lib/substitutionImport"
 import { ImportCard } from "./ImportCard";
 import { ConfirmRegenerate } from "./ConfirmRegenerate";
 import { staffDisplayName } from "@/lib/staffName";
-import { isPoolEligible } from "@/lib/substitutions";
+import { coverConflict, isPoolEligible, requestActiveOn, type CoverConflict } from "@/lib/substitutions";
+import { dutyDowFor } from "@/lib/dutyRoster";
+import { getHomegroupMeetingForDate } from "@/lib/calendar";
+import { isLessonCancelled } from "@/lib/homegroupPeriod";
+import { unavailableOn } from "@/server/unavailability";
 import { effectiveStaffRole, isManagementRole } from "@/lib/staffRole";
 import { ChevronLeft, Printer, Sparkles, CheckCircle2, Info, Trash2, FileUp } from "lucide-react";
 import {
@@ -32,6 +36,13 @@ const KIND_LABEL: Record<string, string> = {
   SUPPORT_MERGE: "Στήριξη → τάξη",
 };
 
+const CONFLICT_LABEL: Record<CoverConflict, string> = {
+  away: "απουσιάζει",
+  unavailable: "μη διαθέσιμος/η",
+  lesson: "έχει μάθημα",
+  cover: "έχει αναπλήρωση",
+};
+
 export default async function SubstitutionPlanPage({
   params,
   searchParams,
@@ -49,7 +60,8 @@ export default async function SubstitutionPlanPage({
   const dateStr = dateParam ?? localDateStr();
   const date = utcMidnight(dateStr);
 
-  const [plan, requests, allStaff] = await Promise.all([
+  const dow = dutyDowFor(date);
+  const [plan, requests, allStaff, daySlots, meeting, unavailable] = await Promise.all([
     db.substitutionPlan.findUnique({
       where: { date },
       include: {
@@ -79,6 +91,11 @@ export default async function SubstitutionPlanPage({
       select: { id: true, scheduleName: true, maxSubstitutions: true, plannedRole: true, user: { select: { name: true, role: true } } },
       orderBy: { scheduleName: "asc" },
     }),
+    dow
+      ? db.timetableSlot.findMany({ where: { dayOfWeek: dow, staffId: { not: null } }, select: { staffId: true, period: true } })
+      : Promise.resolve([]),
+    getHomegroupMeetingForDate(date),
+    dow ? unavailableOn(dow) : Promise.resolve(new Set<string>()),
   ]);
 
   const isDraft = plan?.status === "DRAFT";
@@ -100,6 +117,35 @@ export default async function SubstitutionPlanPage({
     )
   );
 
+  // Who is free for each entry's period. The others can still be chosen, under
+  // their own heading with the reason — the coordinator may have no one else.
+  const away = new Map<string, number[]>();
+  const addAway = (staffId: string, periods: number[]) => {
+    const before = away.get(staffId);
+    away.set(staffId, periods.length === 0 || before?.length === 0 ? [] : [...(before ?? []), ...periods]);
+  };
+  for (const r of requests) {
+    if (r.type !== "ABSENCE" && r.type !== "EXEMPTION") continue;
+    const req = {
+      ...r,
+      startDate: r.startDate.toISOString().slice(0, 10),
+      endDate: r.endDate ? r.endDate.toISOString().slice(0, 10) : null,
+    };
+    if (requestActiveOn(req, date.toISOString().slice(0, 10))) addAway(r.staffId, r.periods);
+  }
+  for (const a of [...(meta?.absences ?? []), ...(meta?.exemptions ?? [])]) addAway(a.staffId, a.periods);
+  const lessons = new Set(daySlots.filter((s) => !isLessonCancelled(s.period, meeting)).map((s) => `${s.staffId}:${s.period}`));
+  const optionsFor = (entry: (typeof entries)[number]) => {
+    const taken = new Set(covers.filter((c) => c.id !== entry.id).map((c) => `${c.substituteStaffId}:${c.period}`));
+    const rows = eligibleOptions.map((s) => ({
+      id: s.id,
+      name: staffDisplayName(s, s.id),
+      conflict:
+        entry.period == null ? null : coverConflict(s.id, entry.period, { away, unavailable, lessons, covers: taken }),
+    }));
+    return { free: rows.filter((r) => !r.conflict), clashing: rows.filter((r) => r.conflict) };
+  };
+
   const generateAction = generatePlanAction.bind(null, locale, dateStr);
   const finalizeAction = finalizePlanAction.bind(null, locale, dateStr);
 
@@ -114,7 +160,9 @@ export default async function SubstitutionPlanPage({
         <CardContent className="p-0">
           <table className="w-full text-sm">
             <tbody className="divide-y divide-slate-50">
-              {rows.map((e) => (
+              {rows.map((e) => {
+                const options = renderActions && isDraft ? optionsFor(e) : { free: [], clashing: [] };
+                return (
                 <tr key={e.id} className="align-top">
                   <td className="px-4 py-2.5 w-12 font-semibold text-slate-700 whitespace-nowrap">
                     {e.period != null ? `Π${e.period}` : "—"}
@@ -151,11 +199,20 @@ export default async function SubstitutionPlanPage({
                             className="h-7 px-1.5 rounded-lg border border-slate-200 text-xs bg-white max-w-40 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                           >
                             <option value="">Φ/δι εφημ ΒΔ</option>
-                            {eligibleOptions.map((s) => (
-                              <option key={s.id} value={s.id}>
-                                {staffDisplayName(s, s.id)}
-                              </option>
-                            ))}
+                            <optgroup label="Διαθέσιμοι">
+                              {options.free.map((o) => (
+                                <option key={o.id} value={o.id}>{o.name}</option>
+                              ))}
+                            </optgroup>
+                            {options.clashing.length > 0 && (
+                              <optgroup label="Μη διαθέσιμοι">
+                                {options.clashing.map((o) => (
+                                  <option key={o.id} value={o.id}>
+                                    {`${o.name} — ${CONFLICT_LABEL[o.conflict!]}`}
+                                  </option>
+                                ))}
+                              </optgroup>
+                            )}
                           </select>
                           <button type="submit" className="h-7 px-2 rounded-lg bg-slate-800 text-white text-xs font-medium hover:bg-slate-700">
                             ΟΚ
@@ -170,7 +227,8 @@ export default async function SubstitutionPlanPage({
                     </td>
                   )}
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </CardContent>

@@ -307,3 +307,18 @@ describe("SCHOOL_ABSENCE_URL", () => {
     expect(url.hostname).toBe("www.schoolabsencecy.net");
   });
 });
+
+describe("resolveImport — a substitute the timetable marks ---", () => {
+  it("warns with the teacher and period, and still imports", () => {
+    const lookups = lookupsFor(sampleLessons(), SAMPLE_TEACHERS);
+    const cover = resolveImport(parse(SAMPLE), lookups).entries.find((e) => e.kind === "COVER")!;
+    const r = resolveImport(parse(SAMPLE), {
+      ...lookups,
+      unavailable: new Set([`${cover.substituteStaffId}:${cover.period}`]),
+    });
+    expect(r.errors).toEqual([]);
+    expect(r.warnings).toEqual([
+      { code: "unavailable", params: { name: normName(cover.substituteStaffId!.slice(2)), period: cover.period } },
+    ]);
+  });
+});

@@ -83,3 +83,16 @@ describe("findExchanges", () => {
     expect(out.map((x) => x.mine.id)).toEqual(["m1", "m2"]);
   });
 });
+
+describe("findExchanges — periods marked --- in the timetable", () => {
+  const slots = [s("m1", "me", "B31", 1, 2), s("o1", "bob", "B31", 3, 5), s("o2", null, "B31", 4, 1, "ΑΝΝΑ")];
+  const options = (unavailable: { key: string; dayOfWeek: number; period: number }[]) =>
+    findExchanges(["id:me"], slots, unavailable)[0].options.map((o) => o.id);
+
+  it("needs me available at their period and them at mine", () => {
+    expect(options([])).toEqual(["o1", "o2"]);
+    expect(options([{ key: "id:me", dayOfWeek: 3, period: 5 }])).toEqual(["o2"]);
+    expect(options([{ key: "id:bob", dayOfWeek: 1, period: 2 }])).toEqual(["o2"]);
+    expect(options([{ key: "name:ΑΝΝΑ", dayOfWeek: 1, period: 2 }])).toEqual(["o1"]);
+  });
+});

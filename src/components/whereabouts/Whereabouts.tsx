@@ -4,6 +4,7 @@ import { Phone, Search } from "lucide-react";
 import { db } from "@/server/db";
 import { getRooms } from "@/server/rooms";
 import { getPeriodsPerDay } from "@/lib/schoolConfig";
+import { unavailableWeek } from "@/server/unavailability";
 import { maxPeriodCount, type PeriodsPerDay } from "@/lib/periods";
 import { cn } from "@/lib/utils";
 import {
@@ -300,6 +301,7 @@ async function TeachersTab({
   const matches = findTeachers(roster, query);
   const chosen = matches.length === 1 ? matches[0]! : null;
   const week = chosen ? teacherWeek(slots, chosen.scheduleName) : null;
+  const unavailable = await unavailableWeek(chosen?.scheduleName);
 
   return (
     <div className="space-y-4">
@@ -334,7 +336,11 @@ async function TeachersTab({
             render={(day, period) => {
               const lessons = cell(week!, day, period);
               return lessons.length === 0 ? (
-                <span className="text-xs text-slate-300">{t("freePeriod")}</span>
+                unavailable.has(`${day}:${period}`) ? (
+                  <span className="text-xs italic text-slate-500">{t("unavailablePeriod")}</span>
+                ) : (
+                  <span className="text-xs text-slate-300">{t("freePeriod")}</span>
+                )
               ) : (
                 lessons.map((l, i) => (
                   <div key={i} className="leading-tight">

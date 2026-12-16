@@ -3,6 +3,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { getPeriodsPerDay } from "@/lib/schoolConfig";
 import { lastPeriodFor } from "@/lib/substitutions";
 import { utcMidnight } from "@/lib/dates";
+import { unavailableOn } from "@/server/unavailability";
 import {
   SCHOOL_ABSENCE_SOURCE,
   normName,
@@ -21,7 +22,7 @@ import {
  * claimed profile's code — the same resolution the plan engine uses.
  */
 export async function buildImportLookups(weekday: number): Promise<ImportLookups> {
-  const [groupRows, slotRows, staffRows, periods] = await Promise.all([
+  const [groupRows, slotRows, staffRows, periods, unavailable] = await Promise.all([
     db.group.findMany({ select: { id: true, name: true } }),
     db.timetableSlot.findMany({
       where: { dayOfWeek: weekday },
@@ -32,6 +33,7 @@ export async function buildImportLookups(weekday: number): Promise<ImportLookups
       select: { id: true, scheduleName: true, userId: true, user: { select: { isActive: true } } },
     }),
     getPeriodsPerDay(),
+    unavailableOn(weekday),
   ]);
 
   const groups = new Map(groupRows.map((g) => [normName(g.name), g.id]));
@@ -44,7 +46,7 @@ export async function buildImportLookups(weekday: number): Promise<ImportLookups
     const key = normName(s.scheduleName!);
     staff.set(key, staff.has(key) ? "ambiguous" : { id: s.id, hasLogin: !!s.userId && !!s.user?.isActive });
   }
-  return { groups, slots, staff, lastPeriod: lastPeriodFor(weekday, periods) };
+  return { groups, slots, staff, lastPeriod: lastPeriodFor(weekday, periods), unavailable };
 }
 
 export type ImportAnalysis =

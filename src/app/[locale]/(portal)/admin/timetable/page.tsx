@@ -6,6 +6,7 @@ import { getTranslations } from "next-intl/server";
 import { PrintTimetableLink } from "@/components/timetable/PrintTimetableLink";
 import { PrintSpecialtyPicker } from "@/components/timetable/PrintSpecialtyPicker";
 import { specialtyGroups } from "@/lib/timetablePrint";
+import { unavailableWeek } from "@/server/unavailability";
 
 const PERIODS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 
@@ -73,6 +74,8 @@ export default async function TimetablePage({
       });
     }
   }
+
+  const unavailable = await unavailableWeek(view === "teacher" ? selectedTeacher : null);
 
   // Index slots by [day][period]
   const grid: Record<number, Record<number, typeof slots[0] | undefined>> = {};
@@ -183,6 +186,8 @@ export default async function TimetablePage({
                                 }
                                 {slot.room && <p className="text-xs text-slate-400">{t("roomShort", { room: slot.room })}</p>}
                               </div>
+                            ) : unavailable.has(`${dayIdx}:${p}`) ? (
+                              <span className="text-slate-400 text-xs italic">{t("unavailablePeriod")}</span>
                             ) : (
                               <span className="text-slate-200 text-xs">—</span>
                             )}

@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { slotTeacherName } from "@/lib/staffName";
 import { periodLabel } from "@/lib/periods";
 import { findExchanges, slotTeacherKey } from "@/lib/periodExchange";
+import { loadUnavailability } from "@/server/unavailability";
 import { cn } from "@/lib/utils";
 
 /**
@@ -47,7 +48,14 @@ export async function ExchangeTab({
 
   const myKeys = [slotTeacherKey({ staffId, staffName: null })!];
   if (scheduleName) myKeys.push(slotTeacherKey({ staffId: null, staffName: scheduleName })!);
-  const all = findExchanges(myKeys, slots);
+  // A teacher is known by profile id or, before claiming, by timetable name.
+  const unavailable = (await loadUnavailability()).flatMap(({ staffName, staffIds, dayOfWeek, period }) =>
+    [
+      slotTeacherKey({ staffId: null, staffName }),
+      ...staffIds.map((id) => slotTeacherKey({ staffId: id, staffName: null })),
+    ].flatMap((key) => (key ? [{ key, dayOfWeek, period }] : [])),
+  );
+  const all = findExchanges(myKeys, slots, unavailable);
   const possible = all.filter((x) => x.options.length > 0);
   const rows = showAll ? all : possible;
 

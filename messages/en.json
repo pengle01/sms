@@ -332,7 +332,8 @@
     "keepFile": "Keep attachment",
     "transcription": "Transcription",
     "transcriptionClassRoom": "class: room {room}",
-    "transcriptionTeacher": "teacher: {teacher}"
+    "transcriptionTeacher": "teacher: {teacher}",
+    "unavailablePeriod": "Not available"
   },
   "attendance": {
     "title": "Attendance",
@@ -435,7 +436,8 @@
     "printColGroup": "Homegroup",
     "transcriptionOf": "Test transcription · teacher: {teacher}",
     "transcriptionRoom": "Transcription room: {room}",
-    "transcriptionClassRoom": "Class room: {room}"
+    "transcriptionClassRoom": "Class room: {room}",
+    "unavailablePeriod": "Not available"
   },
   "homegroup": {
     "title": "My Homegroup",
@@ -1989,7 +1991,9 @@
     "statGroupsCreated": "Groups added",
     "warningsCount": "{count, plural, one {# warning} other {# warnings}}",
     "importFailed": "Import failed with no details. Check server logs.",
-    "statSlotsReleased": "Lessons moved to the right account"
+    "statSlotsReleased": "Lessons moved to the right account",
+    "unavailablePeriod": "Not available",
+    "statUnavailable": "“---” periods (not available)"
   },
   "adminAudit": {
     "title": "Audit Log",
@@ -2516,7 +2520,8 @@
     "err_ambiguousTeacher": "The name «{name}» matches two staff profiles.",
     "err_tooLarge": "The file is too large for a one-day export.",
     "err_notAllowed": "Only the substitution coordinator can import a plan.",
-    "warn_noLogin": "«{name}» has no account — they won't be notified of the cover."
+    "warn_noLogin": "«{name}» has no account — they won't be notified of the cover.",
+    "warn_unavailable": "“{name}” is not available (“---” in the timetable) in period {period}."
   },
   "whereabouts": {
     "title": "Where is…?",
@@ -2560,7 +2565,8 @@
     "roomFree": "Free",
     "freeCount": "{count, plural, =0 {None free} one {# free} other {# free}}",
     "unknownRooms": "Timetable rooms missing from the room list (Settings): {rooms}",
-    "regularWeekNote": "Shows the regular weekly timetable; the day's changes (covers, room changes) are on the substitution plan."
+    "regularWeekNote": "Shows the regular weekly timetable; the day's changes (covers, room changes) are on the substitution plan.",
+    "unavailablePeriod": "Not available"
   },
   "session": {
     "warnTitle": "You're about to be logged out",
@@ -2638,7 +2644,8 @@
     "day5": "Friday",
     "printSpecialties": "Print specialties",
     "printSpecialtiesHint": "Every timetable of a specialty, one per page:",
-    "specialtyCount": "{count, plural, one {# teacher} other {# teachers}}"
+    "specialtyCount": "{count, plural, one {# teacher} other {# teachers}}",
+    "unavailablePeriod": "Not available"
   },
   "breakDuty": {
     "backToSettings": "Back to Settings",
@@ -2908,7 +2915,8 @@
     "roomsTaken": "In use",
     "inRoom": "Room {room}",
     "roomTaken": "The room is now in use",
-    "assignErr_noRoom": "Choose a room."
+    "assignErr_noRoom": "Choose a room.",
+    "busy_unavailable": "Not available in the timetable"
   },
   "electives": {
     "title": "Electives",

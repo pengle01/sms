@@ -332,7 +332,8 @@
     "keepFile": "Επαναφορά συνημμένου",
     "transcription": "Μεταγραφή",
     "transcriptionClassRoom": "τμήμα: αίθ. {room}",
-    "transcriptionTeacher": "διδάσκων/ουσα: {teacher}"
+    "transcriptionTeacher": "διδάσκων/ουσα: {teacher}",
+    "unavailablePeriod": "Μη διαθέσιμος/η"
   },
   "attendance": {
     "title": "Απουσίες",
@@ -435,7 +436,8 @@
     "printColGroup": "Τμήμα",
     "transcriptionOf": "Μεταγραφή διαγωνίσματος · διδάσκων/ουσα: {teacher}",
     "transcriptionRoom": "Αίθουσα μεταγραφής: {room}",
-    "transcriptionClassRoom": "Αίθουσα τμήματος: {room}"
+    "transcriptionClassRoom": "Αίθουσα τμήματος: {room}",
+    "unavailablePeriod": "Μη διαθέσιμος/η"
   },
   "homegroup": {
     "title": "Το Τμήμα Μου",
@@ -1989,7 +1991,9 @@
     "statGroupsCreated": "Νέα τμήματα",
     "warningsCount": "{count, plural, one {# προειδοποίηση} other {# προειδοποιήσεις}}",
     "importFailed": "Η εισαγωγή απέτυχε χωρίς λεπτομέρειες. Ελέγξτε τα αρχεία καταγραφής του διακομιστή.",
-    "statSlotsReleased": "Μαθήματα που μεταφέρθηκαν σε σωστό λογαριασμό"
+    "statSlotsReleased": "Μαθήματα που μεταφέρθηκαν σε σωστό λογαριασμό",
+    "unavailablePeriod": "Μη διαθέσιμος/η",
+    "statUnavailable": "Περίοδοι «---» (μη διαθέσιμοι)"
   },
   "adminAudit": {
     "title": "Αρχείο Καταγραφής",
@@ -2516,7 +2520,8 @@
     "err_ambiguousTeacher": "Το όνομα «{name}» αντιστοιχεί σε δύο προφίλ προσωπικού.",
     "err_tooLarge": "Το αρχείο είναι πολύ μεγάλο για εξαγωγή μίας ημέρας.",
     "err_notAllowed": "Μόνο ο/η συντονιστής/τρια αναπληρώσεων μπορεί να εισαγάγει πλάνο.",
-    "warn_noLogin": "Ο/Η «{name}» δεν έχει λογαριασμό — δεν θα ειδοποιηθεί για την αναπλήρωση."
+    "warn_noLogin": "Ο/Η «{name}» δεν έχει λογαριασμό — δεν θα ειδοποιηθεί για την αναπλήρωση.",
+    "warn_unavailable": "Ο/Η «{name}» είναι μη διαθέσιμος/η («---» στο ωρολόγιο) την {period}η περίοδο."
   },
   "whereabouts": {
     "title": "Πού βρίσκεται;",
@@ -2560,7 +2565,8 @@
     "roomFree": "Ελεύθερη",
     "freeCount": "{count, plural, =0 {Καμία ελεύθερη} one {# ελεύθερη} other {# ελεύθερες}}",
     "unknownRooms": "Αίθουσες του ωρολογίου που δεν υπάρχουν στη λίστα αιθουσών (Ρυθμίσεις): {rooms}",
-    "regularWeekNote": "Δείχνει το κανονικό εβδομαδιαίο ωρολόγιο· οι αλλαγές της ημέρας (αναπληρώσεις, αλλαγές αίθουσας) φαίνονται στο πλάνο αναπληρώσεων."
+    "regularWeekNote": "Δείχνει το κανονικό εβδομαδιαίο ωρολόγιο· οι αλλαγές της ημέρας (αναπληρώσεις, αλλαγές αίθουσας) φαίνονται στο πλάνο αναπληρώσεων.",
+    "unavailablePeriod": "Μη διαθέσιμος/η"
   },
   "session": {
     "warnTitle": "Θα αποσυνδεθείτε λόγω αδράνειας",
@@ -2638,7 +2644,8 @@
     "day5": "Παρασκευή",
     "printSpecialties": "Εκτύπωση ειδικοτήτων",
     "printSpecialtiesHint": "Όλα τα προγράμματα μιας ειδικότητας, ένα ανά σελίδα:",
-    "specialtyCount": "{count, plural, one {# εκπαιδευτικός} other {# εκπαιδευτικοί}}"
+    "specialtyCount": "{count, plural, one {# εκπαιδευτικός} other {# εκπαιδευτικοί}}",
+    "unavailablePeriod": "Μη διαθέσιμος/η"
   },
   "breakDuty": {
     "backToSettings": "Πίσω στις Ρυθμίσεις",
@@ -2908,7 +2915,8 @@
     "roomsTaken": "Σε χρήση",
     "inRoom": "Αίθ. {room}",
     "roomTaken": "Η αίθουσα είναι πλέον σε χρήση",
-    "assignErr_noRoom": "Επιλέξτε αίθουσα."
+    "assignErr_noRoom": "Επιλέξτε αίθουσα.",
+    "busy_unavailable": "Μη διαθέσιμος/η στο ωρολόγιο"
   },
   "electives": {
     "title": "Επιλεγόμενα μαθήματα",

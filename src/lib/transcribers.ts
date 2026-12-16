@@ -101,6 +101,8 @@ export interface DayCommitments {
   awayAllDay: boolean;
   /** Periods of a part-day absence or exemption. */
   awayPeriods: readonly number[];
+  /** Periods the timetable marks «---»: not at school, or busy with something else. */
+  unavailablePeriods: readonly number[];
   /** Own lessons that take place that day. */
   lessonPeriods: readonly number[];
   /** Covers assigned by the day's finalized substitution plan. */
@@ -109,12 +111,13 @@ export interface DayCommitments {
   transcribingPeriods: readonly number[];
 }
 
-export type BusyReason = "away" | "lesson" | "cover" | "transcribing";
+export type BusyReason = "away" | "unavailable" | "lesson" | "cover" | "transcribing";
 
 /** Why the teacher can't take the periods, or null when free in all of them. */
 export function busyReason(periods: readonly number[], c: DayCommitments): BusyReason | null {
   const hits = (list: readonly number[]) => periods.some((p) => list.includes(p));
   if (c.awayAllDay || hits(c.awayPeriods)) return "away";
+  if (hits(c.unavailablePeriods)) return "unavailable";
   if (hits(c.lessonPeriods)) return "lesson";
   if (hits(c.coverPeriods)) return "cover";
   if (hits(c.transcribingPeriods)) return "transcribing";

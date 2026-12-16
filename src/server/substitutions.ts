@@ -9,6 +9,7 @@ import { isLessonCancelled } from "@/lib/homegroupPeriod";
 import { dutyDowFor } from "@/lib/dutyRoster";
 import { fmtDisplayDate } from "@/lib/dates";
 import { getRooms } from "@/server/rooms";
+import { unavailableOn } from "@/server/unavailability";
 import { readImportMeta } from "@/lib/substitutionImport";
 import {
   buildPlan,
@@ -46,7 +47,7 @@ async function loadEngineInput(date: Date) {
   const dow = dutyDowFor(date);
   if (!dow) return null; // weekend
 
-  const [periodsConfig, schoolYear, slotRows, staffRows, requestRows, roomRows, meeting] = await Promise.all([
+  const [periodsConfig, schoolYear, slotRows, staffRows, requestRows, roomRows, meeting, unavailablePeriods] = await Promise.all([
     getPeriodsPerDay(),
     getSchoolYear(),
     db.timetableSlot.findMany({
@@ -64,6 +65,7 @@ async function loadEngineInput(date: Date) {
     db.substitutionRequest.findMany({ where: requestsWhere(date) }),
     getRooms(),
     getHomegroupMeetingForDate(date),
+    unavailableOn(dow),
   ]);
 
   // Substitution history from FINAL plans (excluding this date itself)
@@ -127,6 +129,7 @@ async function loadEngineInput(date: Date) {
     slots,
     teachers,
     requests,
+    unavailablePeriods,
     rooms: roomRows.map(({ name, capacity }) => ({ name, capacity })),
   };
 }

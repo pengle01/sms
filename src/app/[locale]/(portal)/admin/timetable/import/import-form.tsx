@@ -171,6 +171,7 @@ export function ScheduleImportForm() {
                 <Stat label={t("statGroupsCreated")}   value={result.groupsCreated} />
                 <Stat label={t("statSlotsRemoved")}   value={result.slotsRemoved} />
                 <Stat label={t("statSlotsRetired")}   value={result.slotsRetired} />
+                <Stat label={t("statUnavailable")}    value={result.unavailablePeriods} />
                 <Stat label={t("statStaffLeft")}      value={result.staffLeft} />
                 {result.handovers > 0 && <Stat label={t("statHandovers")} value={result.handovers} />}
                 {result.handovers > 0 && <Stat label={t("statTestsHandedOver")} value={result.testsHandedOver} />}

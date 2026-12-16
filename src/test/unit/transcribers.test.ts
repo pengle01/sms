@@ -14,6 +14,7 @@ import {
 const free: DayCommitments = {
   awayAllDay: false,
   awayPeriods: [],
+  unavailablePeriods: [],
   lessonPeriods: [],
   coverPeriods: [],
   transcribingPeriods: [],
@@ -129,6 +130,10 @@ describe("busyReason", () => {
   });
   it("reports a lesson", () => {
     expect(busyReason([3], { ...free, lessonPeriods: [3] })).toBe("lesson");
+  });
+  it("reports a period the timetable marks ---", () => {
+    expect(busyReason([3, 4], { ...free, unavailablePeriods: [4] })).toBe("unavailable");
+    expect(busyReason([3], { ...free, unavailablePeriods: [4] })).toBeNull();
   });
   it("reports a cover", () => {
     expect(busyReason([3], { ...free, coverPeriods: [3] })).toBe("cover");

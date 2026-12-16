@@ -146,6 +146,8 @@ export interface ImportLookups {
   staff: ReadonlyMap<string, StaffRef | "ambiguous">;
   /** The weekday's last period (7, or 8 on Mon/Thu) — when classes leave early. */
   lastPeriod: number;
+  /** `${staffId}:${period}` the timetable marks «---» that weekday. */
+  unavailable?: ReadonlySet<string>;
 }
 
 export type ImportKind = "COVER" | "SWAP" | "STUDY_HALL" | "CHAPERONE_HALL" | "RELEASE" | "ROOM_CHANGE" | "SUPPORT_MERGE";
@@ -422,6 +424,14 @@ export function resolveImport(file: SchoolAbsenceFile, lookups: ImportLookups): 
     if (who) duty.push({ teacher: normName(f.teacher), staffId: who.id, message: f.message.trim() });
   }
 
+  // SchoolAbsence chose them, so it is reported, not refused.
+  const nameOf = new Map([...lookups.staff].flatMap(([name, s]) => (s === "ambiguous" ? [] : [[s.id, name] as const])));
+  for (const e of entries) {
+    if (e.kind !== "COVER" && e.kind !== "SWAP") continue;
+    if (e.substituteStaffId && lookups.unavailable?.has(`${e.substituteStaffId}:${e.period}`)) {
+      warnings.push({ code: "unavailable", params: { name: nameOf.get(e.substituteStaffId) ?? "—", period: e.period } });
+    }
+  }
   for (const name of noLogin) warnings.push({ code: "noLogin", params: { name } });
   return result();
 }

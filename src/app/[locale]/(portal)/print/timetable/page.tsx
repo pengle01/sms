@@ -4,6 +4,7 @@ import { db } from "@/server/db";
 import { getActiveAuth } from "@/server/authz";
 import { getSchoolName, getSchoolYear, getPeriodsPerDay } from "@/lib/schoolConfig";
 import { maxPeriodCount } from "@/lib/periods";
+import { unavailableWeek } from "@/server/unavailability";
 import { slotTeacherName } from "@/lib/staffName";
 import { fmtDisplayDate, getNow } from "@/lib/dates";
 import { WEEK_DAYS, weekGrid, cell } from "@/lib/whereabouts";
@@ -45,7 +46,8 @@ export default async function TimetablePrintPage({
 
   type Slot = Awaited<ReturnType<typeof db.timetableSlot.findMany<{ select: typeof slotSelect }>>>[number];
   // One printed page per sheet.
-  const sheets: { title: string; subtitle: string | null; slots: Slot[] }[] = [];
+  // `unavailable`: a teacher's «---» periods, as `${day}:${period}`.
+  const sheets: { title: string; subtitle: string | null; slots: Slot[]; unavailable?: Set<string> }[] = [];
 
   if (target.kind === "student") {
     const student = await db.studentProfile.findUnique({
@@ -92,6 +94,7 @@ export default async function TimetablePrintPage({
         title: t("titleTeacher"),
         subtitle: [name, accountName.get(name)].filter(Boolean).join(" · "),
         slots: found.filter((s) => s.staffName === name),
+        unavailable: await unavailableWeek(name),
       });
     }
   } else {
@@ -106,6 +109,7 @@ export default async function TimetablePrintPage({
         title: t("titleTeacher"),
         subtitle: [target.key, profile?.user?.name].filter(Boolean).join(" · "),
         slots: found,
+        unavailable: await unavailableWeek(target.key),
       });
     } else {
       const [found, room] = await Promise.all([
@@ -170,6 +174,9 @@ export default async function TimetablePrintPage({
                       key={d}
                       className={`border border-slate-400 px-1.5 py-1 align-top h-14 ${noSchool ? "bg-slate-200" : ""}`}
                     >
+                      {cell(grid, d, p).length === 0 && sheet.unavailable?.has(`${d}:${p}`) && (
+                        <p className="italic text-slate-500">{t("unavailablePeriod")}</p>
+                      )}
                       {cell(grid, d, p).map((s, i) => (
                         <div key={i} className={i > 0 ? "mt-1 pt-1 border-t border-dashed border-slate-300" : ""}>
                           {asStudent ? (
