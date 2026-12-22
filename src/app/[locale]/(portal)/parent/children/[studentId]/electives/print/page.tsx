@@ -3,6 +3,7 @@ import { guardianAccess } from "@/server/guardianAccess";
 import { loadStudentElectives } from "@/server/electives";
 import { getSchoolName } from "@/lib/schoolConfig";
 import { ElectivesPrint } from "@/components/electives/ElectivesPrint";
+import { submitterLabel } from "@/lib/electives";
 
 /** The child's submitted declaration as the A4 form the parent signs. */
 export default async function ChildElectivesPrintPage({
@@ -31,6 +32,7 @@ export default async function ChildElectivesPrintPage({
       main={d.main}
       alt={d.alt}
       submittedAt={d.submittedAt}
+      submittedBy={submitterLabel(d.submittedBy)}
       deliveryNote={data.config.deliveryNote}
     />
   );

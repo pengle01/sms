@@ -2,14 +2,17 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { CheckCircle2, Printer } from "lucide-react";
 import { fmtDisplayDateTime } from "@/lib/dates";
+import type { Submitter } from "@/lib/electives";
 
 /** «Εκτύπωση δήλωσης» and when the declaration was submitted. */
 export function SubmittedActions({
   submittedAt,
+  submittedBy = null,
   printHref,
   newTab = false,
 }: {
   submittedAt: Date;
+  submittedBy?: Submitter | null;
   printHref: string;
   newTab?: boolean;
 }) {
@@ -27,6 +30,8 @@ export function SubmittedActions({
       <span className="inline-flex items-center gap-1.5 text-sm text-emerald-700">
         <CheckCircle2 className="h-4 w-4" />
         {t("submittedAt", { at: fmtDisplayDateTime(submittedAt) })}
+        {submittedBy &&
+          ` · ${submittedBy.role === "STUDENT" ? t("byStudent") : submittedBy.name ? t("byParentNamed", { name: submittedBy.name }) : t("byParent")}`}
       </span>
     </>
   );

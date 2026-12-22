@@ -15,6 +15,7 @@ import {
   readSnapshot,
   specOfGroup,
   type ChosenCourse,
+  type Submitter,
   type DeclarationState,
   type ElectiveCourseLite,
   type ElectivesConfig,
@@ -126,7 +127,18 @@ export interface StudentElectives extends ElectivesContext {
   specGroup: string;
   eligible: boolean;
   limit: number;
-  declaration: { main: ChosenCourse[]; alt: ChosenCourse[]; submittedAt: Date; spec: string } | null;
+  declaration: {
+    main: ChosenCourse[];
+    alt: ChosenCourse[];
+    submittedAt: Date;
+    spec: string;
+    /** Who saved this version; null before parents could submit. */
+    submittedBy: Submitter | null;
+  } | null;
+}
+
+export function asSubmitter(u: { role: string; name: string | null } | null): Submitter | null {
+  return u && (u.role === "STUDENT" || u.role === "PARENT") ? { role: u.role, name: u.name } : null;
 }
 
 /** Everything a student's (or their parent's) elective page needs. Null for an unknown student. */
@@ -139,7 +151,15 @@ export async function loadStudentElectives(studentProfileId: string): Promise<St
         studentId: true,
         user: { select: { name: true } },
         group: { select: { name: true, grade: true } },
-        electiveDeclaration: { select: { spec: true, main: true, alt: true, submittedAt: true } },
+        electiveDeclaration: {
+          select: {
+            spec: true,
+            main: true,
+            alt: true,
+            submittedAt: true,
+            submittedBy: { select: { role: true, name: true } },
+          },
+        },
       },
     }),
     electivesContext(),
@@ -160,7 +180,15 @@ export async function loadStudentElectives(studentProfileId: string): Promise<St
     specGroup: spec && isTheoretical(spec) ? "Θ.Κ." : "Π.Κ.",
     eligible: student.group?.grade === ELECTIVES_GRADE && specOffered(ctx.catalogue, spec),
     limit: spec ? limitFor(spec, ctx.config.limits) : 0,
-    declaration: d ? { spec: d.spec, main: readSnapshot(d.main), alt: readSnapshot(d.alt), submittedAt: d.submittedAt } : null,
+    declaration: d
+      ? {
+          spec: d.spec,
+          main: readSnapshot(d.main),
+          alt: readSnapshot(d.alt),
+          submittedAt: d.submittedAt,
+          submittedBy: asSubmitter(d.submittedBy),
+        }
+      : null,
   };
 }
 

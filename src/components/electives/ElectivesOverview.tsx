@@ -44,7 +44,7 @@ export async function ElectivesOverview({ data, printHref }: { data: StudentElec
       </dl>
       {declaration && printHref && (
         <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3">
-          <SubmittedActions submittedAt={declaration.submittedAt} printHref={printHref} />
+          <SubmittedActions submittedAt={declaration.submittedAt} submittedBy={declaration.submittedBy} printHref={printHref} />
         </div>
       )}
     </div>

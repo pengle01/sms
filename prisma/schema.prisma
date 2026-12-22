@@ -227,6 +227,7 @@ model User {
   staffChatsA                StaffChat[]                 @relation("StaffChatA")
   staffChatsB                StaffChat[]                 @relation("StaffChatB")
   staffChatMessages          StaffChatMessage[]
+  submittedElectives         ElectiveDeclaration[]
   announcements              Announcement[]
   sentSmsLogs                SmsLog[]                    @relation("SmsSender")
   maintenanceRequests        MaintenanceRequest[]        @relation("MaintenanceRequests")
@@ -1824,16 +1825,20 @@ model ElectiveCourse {
 }
 
 model ElectiveDeclaration {
-  id          String         @id @default(cuid())
-  studentId   String         @unique
-  student     StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  spec        String
+  id            String         @id @default(cuid())
+  studentId     String         @unique
+  student       StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  spec          String
   // Snapshots [{ courseId, name, category, periods }] — a later catalogue
   // re-upload never changes what a student declared.
-  main        Json
-  alt         Json
-  mainTotal   Int
-  altTotal    Int
-  submittedAt DateTime
-  updatedAt   DateTime       @updatedAt
+  main          Json
+  alt           Json
+  mainTotal     Int
+  altTotal      Int
+  submittedAt   DateTime
+  // Who saved the current version: the student or one of their parents.
+  // Null for declarations made before parents could submit.
+  submittedById String?
+  submittedBy   User?          @relation(fields: [submittedById], references: [id], onDelete: SetNull)
+  updatedAt     DateTime       @updatedAt
 }

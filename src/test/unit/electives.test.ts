@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
+  electivesRecipients,
+  submitterLabel,
   specOfGroup,
   limitFor,
   isTheoretical,
@@ -261,5 +263,26 @@ describe("export", () => {
       expect(n.length).toBeLessThanOrEqual(31);
       expect(n).not.toMatch(/[:\\/?*[\]]/);
     }
+  });
+});
+
+describe("who submitted", () => {
+  it("names the submitter for the form, the export and the notices", () => {
+    expect(submitterLabel(null)).toBeNull();
+    expect(submitterLabel({ role: "STUDENT", name: "Νίκος" })).toBe("μαθητή/τρια");
+    expect(submitterLabel({ role: "PARENT", name: "Μαρία Παπά" })).toBe("γονέα/κηδεμόνα (Μαρία Παπά)");
+    expect(submitterLabel({ role: "PARENT", name: null })).toBe("γονέα/κηδεμόνα");
+  });
+
+  const student = { id: "sp1", userId: "stu" };
+  it("tells the student and the parents, never the one who submitted", () => {
+    expect(electivesRecipients({ student, parentUserIds: ["p1", "p2"], submitterId: "stu" })).toEqual([
+      { userId: "p1", linkUrl: "/parent/children/sp1/electives" },
+      { userId: "p2", linkUrl: "/parent/children/sp1/electives" },
+    ]);
+    expect(electivesRecipients({ student, parentUserIds: ["p1", "p2", "p1"], submitterId: "p1" })).toEqual([
+      { userId: "stu", linkUrl: "/student/electives" },
+      { userId: "p2", linkUrl: "/parent/children/sp1/electives" },
+    ]);
   });
 });

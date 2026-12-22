@@ -2981,11 +2981,11 @@
     "clear": "Clear",
     "submitted": "Your declaration was submitted. Print it for your guardian to sign.",
     "error": {
-      "notStudent": "Only students can submit.",
       "notEligible": "The declaration is for first-year students.",
       "notOpen": "The declaration is not open yet.",
       "closed": "The deadline has passed.",
-      "invalid": "The declaration is not valid — check the period totals."
+      "invalid": "The declaration is not valid — check the period totals.",
+      "notAllowed": "You may not submit this declaration."
     },
     "notEligible": "The elective declaration is for first-year students.",
     "notOpenYet": "The declaration is not open yet.",
@@ -2994,7 +2994,14 @@
     "demoTitle": "Electives – Demo",
     "demoBanner": "Demo – nothing is saved.",
     "demoPick": "Pick a track to see the form as students see it.",
-    "demoNoCatalogue": "There is no course catalogue yet. The administrator uploads it."
+    "demoNoCatalogue": "There is no course catalogue yet. The administrator uploads it.",
+    "byStudent": "by the student",
+    "byParent": "by a parent/guardian",
+    "byParentNamed": "by a parent/guardian ({name})",
+    "parentNotEligible": "The elective declaration is for first-year students.",
+    "parentNone": "None of your children has an elective declaration at the moment.",
+    "childSubmitted": "submitted {date}",
+    "childNotSubmitted": "not submitted yet"
   },
   "electivesAdmin": {
     "title": "Electives",

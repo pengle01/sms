@@ -48,6 +48,7 @@ export function ElectivesPrint({
   main,
   alt,
   submittedAt,
+  submittedBy = null,
   deliveryNote,
   sample = false,
 }: {
@@ -61,6 +62,8 @@ export function ElectivesPrint({
   main: ChosenCourse[];
   alt: ChosenCourse[];
   submittedAt: Date;
+  /** «μαθητή/τρια» / «γονέα/κηδεμόνα (…)», when known. */
+  submittedBy?: string | null;
   deliveryNote: string;
   /** The demonstration's printout: «ΔΕΙΓΜΑ» across the page. */
   sample?: boolean;
@@ -99,7 +102,7 @@ export function ElectivesPrint({
           <CoursesTable title="Επιλογή μαθημάτων" list={main} rows={rows} limit={limit} />
           <CoursesTable title="Εναλλακτική επιλογή μαθημάτων" list={alt} rows={rows} limit={limit} />
 
-          <p className="text-xs text-slate-500">Υποβλήθηκε ηλεκτρονικά: {submitted}</p>
+          <p className="text-xs text-slate-500">Υποβλήθηκε ηλεκτρονικά: {submitted}{submittedBy && ` από ${submittedBy}`}</p>
 
           <div className="pt-4 space-y-10 text-sm">
             <p>Δηλώνω ότι έλαβα γνώση των επιλογών του/της μαθητή/τριας.</p>

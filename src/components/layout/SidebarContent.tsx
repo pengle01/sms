@@ -114,7 +114,7 @@ interface SidebarContentProps {
   specialEdAccess?: boolean;
   /** false hides the Messages item (parent messaging off for this teacher and no history). */
   messagesAccess?: boolean;
-  /** Shows the student's «Επιλεγόμενα» item (first year, declaration open or already submitted). */
+  /** Shows «Επιλεγόμενα» to a first-year student, or a parent of one (declaration open or already submitted). */
   electivesAccess?: boolean;
 }
 
@@ -146,8 +146,8 @@ export function SidebarContent({ role, locale, portal, userName, onNavigate, pen
   }
   // A first-year student's elective declaration — gated by year and the
   // declaration window, not a role. Placed after «Διαγωνίσματα».
-  if (electivesAccess && portal === "student") {
-    const at = visibleItems.findIndex((i) => i.key === "myTests");
+  if (electivesAccess && (portal === "student" || portal === "parent")) {
+    const at = visibleItems.findIndex((i) => i.key === (portal === "parent" ? "children" : "myTests"));
     visibleItems.splice(at >= 0 ? at + 1 : visibleItems.length, 0, ELECTIVES_NAV_ITEM);
   }
 

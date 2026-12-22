@@ -8,7 +8,7 @@ import { Loader2, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CATEGORY_LABEL, canAdd, groupByCategory, type ElectiveCategory } from "@/lib/electives";
 import { SubmittedActions } from "./SubmittedActions";
-import { submitElectives } from "@/app/[locale]/(portal)/student/electives/actions";
+import { submitElectives } from "./electives-actions";
 
 type Course = { id: string; name: string; category: string; periods: number };
 type ListKey = "main" | "alt";
@@ -26,6 +26,7 @@ export function ElectivesForm({
   initialAlt,
   submitted,
   demoPrintBase,
+  studentProfileId = null,
 }: {
   courses: Course[];
   limit: number;
@@ -38,6 +39,8 @@ export function ElectivesForm({
    * at this URL (ending in a query string) with the choices added.
    */
   demoPrintBase?: string;
+  /** A parent submitting for this child; a student submits their own (null). */
+  studentProfileId?: string | null;
 }) {
   const t = useTranslations("electives");
   const router = useRouter();
@@ -76,7 +79,7 @@ export function ElectivesForm({
       return;
     }
     startTransition(async () => {
-      const res = await submitElectives(lists.main, lists.alt);
+      const res = await submitElectives(studentProfileId, lists.main, lists.alt);
       if (res.ok) {
         toast.success(t("submitted"));
         router.refresh();

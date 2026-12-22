@@ -225,6 +225,31 @@ export function readSnapshot(raw: unknown): ChosenCourse[] {
   });
 }
 
+export interface Submitter {
+  role: "STUDENT" | "PARENT";
+  name: string | null;
+}
+
+/** «μαθητή/τρια» / «γονέα/κηδεμόνα (Μαρία Παπά)» — who submitted, for the form, export and notifications. */
+export function submitterLabel(by: Submitter | null): string | null {
+  if (!by) return null;
+  if (by.role === "STUDENT") return "μαθητή/τρια";
+  return by.name ? `γονέα/κηδεμόνα (${by.name})` : "γονέα/κηδεμόνα";
+}
+
+/** Who hears of a submission: the student and their parents, never the one who submitted. */
+export function electivesRecipients(input: {
+  student: { id: string; userId: string };
+  parentUserIds: string[];
+  submitterId: string;
+}): { userId: string; linkUrl: string }[] {
+  const all = [
+    { userId: input.student.userId, linkUrl: "/student/electives" },
+    ...[...new Set(input.parentUserIds)].map((userId) => ({ userId, linkUrl: `/parent/children/${input.student.id}/electives` })),
+  ];
+  return all.filter((r) => r.userId !== input.submitterId);
+}
+
 /** «Μαθηματικά (4 ώρ.)» — how a chosen course is written in lists and exports. */
 export function chosenLabel(c: { name: string; periods: number }): string {
   return `${c.name} (${c.periods} ώρ.)`;

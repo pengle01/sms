@@ -3,8 +3,8 @@ import * as XLSX from "xlsx";
 import { db } from "@/server/db";
 import { getSuperAdminAuth } from "@/server/authz";
 import { writeAudit, requestMeta } from "@/server/audit";
-import { eligibleStudents, getElectivesConfig, loadCatalogue } from "@/server/electives";
-import { chosenLabel, courseKey, courseRosters, lessonColumns, lessonSheetName, readSnapshot } from "@/lib/electives";
+import { asSubmitter, eligibleStudents, getElectivesConfig, loadCatalogue } from "@/server/electives";
+import { submitterLabel, chosenLabel, courseKey, courseRosters, lessonColumns, lessonSheetName, readSnapshot } from "@/lib/electives";
 
 // The declarations as an .xlsx: one row per declaration (a column per lesson),
 // the counts per lesson, the eligible students with none, and then a sheet per
@@ -24,6 +24,7 @@ export async function GET() {
         mainTotal: true,
         altTotal: true,
         submittedAt: true,
+        submittedBy: { select: { role: true, name: true } },
         studentId: true,
         student: { select: { studentId: true, user: { select: { name: true } }, group: { select: { name: true } } } },
       },
@@ -43,6 +44,7 @@ export async function GET() {
   const altCols = Math.max(1, ...declarations.map((d) => d.alt.length));
   const sheet1 = declarations.map((d) => ({
     "Ημερομηνία υποβολής": when(d.submittedAt),
+    "Υποβολή από": submitterLabel(asSubmitter(d.submittedBy)) ?? "",
     "Αρ. Μητρώου": d.student.studentId,
     "Ονοματεπώνυμο": d.student.user?.name ?? "",
     "Τμήμα": d.student.group?.name ?? "",

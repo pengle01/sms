@@ -4,6 +4,7 @@ import { db } from "@/server/db";
 import { loadStudentElectives } from "@/server/electives";
 import { getSchoolName } from "@/lib/schoolConfig";
 import { ElectivesPrint } from "@/components/electives/ElectivesPrint";
+import { submitterLabel } from "@/lib/electives";
 
 /** The student's submitted declaration as the A4 form for the guardian to sign. */
 export default async function StudentElectivesPrintPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -29,6 +30,7 @@ export default async function StudentElectivesPrintPage({ params }: { params: Pr
       main={d.main}
       alt={d.alt}
       submittedAt={d.submittedAt}
+      submittedBy={submitterLabel(d.submittedBy)}
       deliveryNote={data.config.deliveryNote}
     />
   );
