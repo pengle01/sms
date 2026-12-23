@@ -7,6 +7,7 @@ import {
   isLessonCancelled,
   rowsForDay,
   dayMeeting,
+  earlierRowOf,
 } from "@/lib/homegroupPeriod";
 import { homegroupRegisterDue } from "@/lib/attendanceLock";
 import { ownHomegroups } from "@/server/homegroupPeriod";
@@ -117,5 +118,23 @@ describe("several homegroup periods in one day", () => {
 
   it("counts a period entered twice once", () => {
     expect(dayMeeting([entry("HOMEGROUP_PERIOD", 5), entry("HOMEGROUP_PERIOD", 5)])!.periods).toEqual([5]);
+  });
+});
+
+describe("earlierRowOf", () => {
+  const lesson = (slotPeriod: number) => ({ slotPeriod, intercalaryPeriod: null });
+  it("keeps a lesson on its period on a normal or replacing day", () => {
+    expect(earlierRowOf(lesson(3), null)).toBe(3);
+    expect(earlierRowOf(lesson(6), homegroupMeeting("HOMEGROUP_PERIOD", 5))).toBe(6);
+  });
+  it("moves a lesson past an inserted period", () => {
+    const m = homegroupMeeting("INTERCALARY", 4);
+    expect([3, 4, 5].map((p) => earlierRowOf(lesson(p), m))).toEqual([3, 5, 6]);
+  });
+  it("keeps a homegroup register on its own row", () => {
+    expect(earlierRowOf({ slotPeriod: null, intercalaryPeriod: 5 }, homegroupMeeting("INTERCALARY", 5))).toBe(5);
+  });
+  it("is null for a record with neither", () => {
+    expect(earlierRowOf({ slotPeriod: null, intercalaryPeriod: null }, null)).toBeNull();
   });
 });

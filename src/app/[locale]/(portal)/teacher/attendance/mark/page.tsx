@@ -1,3 +1,5 @@
+import { earlierRowOf, shownPeriod } from "@/lib/homegroupPeriod";
+import { getHomegroupMeetingForDate } from "@/lib/calendar";
 import { db } from "@/server/db";
 import { staffDisplayName } from "@/lib/staffName";
 import { getServerSession } from "next-auth";
@@ -74,13 +76,18 @@ export default async function TeacherMarkAttendancePage({
   let registerTaken: boolean | null = null;
   let studentLocations: Record<string, { type: "activity" | "support"; name: string }> = {};
   let exitPermits: Record<string, { reason: string; fromPeriod: number }> = {};
-  let prevPeriodsRecords: Record<string, Record<number, { status: string; minutesDelayed: number; isAutoAbsent: boolean; exitPermit?: boolean }>> = {};
-  let prevActivityPeriods: Record<string, number[]> = {};
-  const prevPeriods = period > 1 ? Array.from({ length: period - 1 }, (_, i) => i + 1) : [];
+  const prevPeriodsRecords: Record<string, Record<number, { status: string; minutesDelayed: number; isAutoAbsent: boolean; exitPermit?: boolean }>> = {};
+  const prevActivityPeriods: Record<string, number[]> = {};
 
   const attendanceDateStr = dateParam ?? localDateStr();
   const attendanceDateObj = utcMidnight(attendanceDateStr);
   const isToday = attendanceDateStr === localDateStr();
+  // The dots of the earlier periods, by the row each is shown on: a lesson
+  // after an inserted homegroup period sits one row later than its timetable
+  // period; a homegroup register is already kept under its row.
+  const meeting = await getHomegroupMeetingForDate(attendanceDateObj);
+  const sheetRow = isIntercalary || isExcursion ? period : shownPeriod(period, meeting);
+  const prevPeriods = sheetRow > 1 ? Array.from({ length: sheetRow - 1 }, (_, i) => i + 1) : [];
 
   const withTranscriber =
     period && !isIntercalary && !isExcursion ? await studentsWithTranscriber(attendanceDateObj, period) : new Set<string>();
@@ -185,7 +192,7 @@ export default async function TeacherMarkAttendancePage({
 
       const subjectGroupIds = [...new Set(subjectEnrollments.map((e) => e.groupId))];
 
-      const [supportSlots, activityParticipants, prevAttendance, allDayActivities] = await Promise.all([
+      const [supportSlots, activityParticipants] = await Promise.all([
         subjectGroupIds.length > 0
           ? db.timetableSlot.findMany({
               where: { groupId: { in: subjectGroupIds }, period, dayOfWeek },
@@ -203,45 +210,7 @@ export default async function TeacherMarkAttendancePage({
           },
           include: { activity: { select: { name: true } } },
         }),
-        prevPeriods.length > 0
-          ? db.attendance.findMany({
-              where: {
-                date: todayMidnight,
-                studentId: { in: studentIds },
-                timetableSlot: { period: { in: prevPeriods } },
-              },
-              select: {
-                studentId: true,
-                status: true,
-                minutesDelayed: true,
-                isAutoAbsent: true,
-                exitPermitId: true,
-                timetableSlot: { select: { period: true } },
-              },
-            })
-          : Promise.resolve([]),
-        // All activities today for these students — used to mark previous-period activity dots
-        db.activityParticipant.findMany({
-          where: {
-            studentId: { in: studentIds },
-            activity: { date: todayMidnight },
-          },
-          select: {
-            studentId: true,
-            activity: { select: { startPeriod: true, endPeriod: true } },
-          },
-        }),
       ]);
-
-      for (const r of prevAttendance) {
-        if (!prevPeriodsRecords[r.studentId]) prevPeriodsRecords[r.studentId] = {};
-        prevPeriodsRecords[r.studentId]![r.timetableSlot?.period ?? 0] = {
-          status: r.status,
-          minutesDelayed: r.minutesDelayed,
-          isAutoAbsent: r.isAutoAbsent,
-          exitPermit: !!r.exitPermitId,
-        };
-      }
 
       const slotByGroup = Object.fromEntries(supportSlots.map((s) => [s.groupId, s.course.name]));
 
@@ -253,15 +222,6 @@ export default async function TeacherMarkAttendancePage({
         studentLocations[ap.studentId] = { type: "activity", name: ap.activity.name };
       }
 
-      for (const ap of allDayActivities) {
-        for (let p = ap.activity.startPeriod; p <= ap.activity.endPeriod; p++) {
-          if (!prevPeriods.includes(p)) continue;
-          if (!prevActivityPeriods[ap.studentId]) prevActivityPeriods[ap.studentId] = [];
-          if (!prevActivityPeriods[ap.studentId]!.includes(p)) {
-            prevActivityPeriods[ap.studentId]!.push(p);
-          }
-        }
-      }
     }
     } // end else (non-intercalary)
   }
@@ -404,6 +364,59 @@ export default async function TeacherMarkAttendancePage({
         };
       }
     }
+  }
+
+  // «Νωρίτερα σήμερα»: each student's earlier registers that day — lessons and
+  // homegroup periods alike — and the periods they spent on an activity. For
+  // every kind of sheet, the homegroup period's included.
+  if (students.length > 0) {
+    const studentIds = students.map((s) => s.id);
+    const [earlier, dayActivities, nowOnActivity] = await Promise.all([
+      db.attendance.findMany({
+        where: { date: attendanceDateObj, studentId: { in: studentIds } },
+        select: {
+          studentId: true,
+          status: true,
+          minutesDelayed: true,
+          isAutoAbsent: true,
+          exitPermitId: true,
+          intercalaryPeriod: true,
+          timetableSlot: { select: { period: true } },
+        },
+      }),
+      db.activityParticipant.findMany({
+        where: { studentId: { in: studentIds }, activity: { date: attendanceDateObj } },
+        select: { studentId: true, activity: { select: { startPeriod: true, endPeriod: true } } },
+      }),
+      // On a homegroup sheet, who is on an activity right now (lesson sheets load it above).
+      isIntercalary || isExcursion
+        ? db.activityParticipant.findMany({
+            where: {
+              studentId: { in: studentIds },
+              activity: { date: attendanceDateObj, startPeriod: { lte: period }, endPeriod: { gte: period } },
+            },
+            include: { activity: { select: { name: true } } },
+          })
+        : Promise.resolve([]),
+    ]);
+    for (const r of earlier) {
+      const row = earlierRowOf({ slotPeriod: r.timetableSlot?.period ?? null, intercalaryPeriod: r.intercalaryPeriod }, meeting);
+      if (row == null || !prevPeriods.includes(row)) continue;
+      (prevPeriodsRecords[r.studentId] ??= {})[row] = {
+        status: r.status,
+        minutesDelayed: r.minutesDelayed,
+        isAutoAbsent: r.isAutoAbsent,
+        exitPermit: !!r.exitPermitId,
+      };
+    }
+    for (const ap of dayActivities) {
+      for (let p = ap.activity.startPeriod; p <= ap.activity.endPeriod; p++) {
+        if (!prevPeriods.includes(p)) continue;
+        const list = (prevActivityPeriods[ap.studentId] ??= []);
+        if (!list.includes(p)) list.push(p);
+      }
+    }
+    for (const ap of nowOnActivity) studentLocations[ap.studentId] = { type: "activity", name: ap.activity.name };
   }
 
   // Active exit permits (Άδεια Εξόδου) covering this date/period — shown in

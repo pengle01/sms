@@ -80,3 +80,16 @@ export function rowsForDay(maxStored: number, m: HomegroupMeeting | null): numbe
   if (!m) return maxStored;
   return Math.max(maxStored > 0 ? shownPeriod(maxStored, m) : 0, ...m.periods);
 }
+
+/**
+ * The row an attendance record is shown on that day: a lesson's timetable
+ * period moved past any inserted periods; a homegroup register's own row
+ * (it is stored as one). Null for a record with neither.
+ */
+export function earlierRowOf(
+  row: { slotPeriod: number | null; intercalaryPeriod: number | null },
+  m: HomegroupMeeting | null,
+): number | null {
+  if (row.slotPeriod != null) return shownPeriod(row.slotPeriod, m);
+  return row.intercalaryPeriod;
+}
