@@ -111,9 +111,9 @@ export default async function TeacherDashboardPage({
       : Promise.resolve([]),
     meeting && myHomegroups.length > 0
       ? db.attendance.findMany({
-          where: { intercalaryGroupId: { in: myHomegroups.map((g) => g.id) }, intercalaryPeriod: meeting.period, date: today },
-          select: { intercalaryGroupId: true },
-          distinct: ["intercalaryGroupId"],
+          where: { intercalaryGroupId: { in: myHomegroups.map((g) => g.id) }, intercalaryPeriod: { in: meeting.periods }, date: today },
+          select: { intercalaryGroupId: true, intercalaryPeriod: true },
+          distinct: ["intercalaryGroupId", "intercalaryPeriod"],
         })
       : Promise.resolve([]),
     // Excursion day: P1 homegroup registers already taken, per own homegroup
@@ -183,7 +183,7 @@ export default async function TeacherDashboardPage({
   // Classes I covered ad hoc today («Αναπλήρωση τμήματος»)
   const todayIso = today.toISOString().slice(0, 10);
   const adHoc = staff && !isWeekend && !isTodayExcursion ? await loadAdHocCovers(staff.id, today, today) : new Map<string, AdHocCover[]>();
-  const meetingMarked = new Set(meetingMarkedRows.map((r) => r.intercalaryGroupId));
+  const meetingMarked = new Set(meetingMarkedRows.map((r) => `${r.intercalaryPeriod}:${r.intercalaryGroupId}`)); // per homegroup period
   const excursionMarked = new Set(excursionMarkedRows.map((r) => r.intercalaryGroupId));
 
   // Every period of the school day (Settings → periods per day), not just up
@@ -419,12 +419,12 @@ export default async function TeacherDashboardPage({
                           {myHomegroups.map((g) => (
                             <Link
                               key={g.id}
-                              href={`/${locale}/teacher/attendance/mark?groupId=${g.id}&period=${meeting.period}&intercalary=1`}
+                              href={`/${locale}/teacher/attendance/mark?groupId=${g.id}&period=${period}&intercalary=1`}
                               className="flex items-center gap-2 rounded-lg border border-purple-200 bg-white px-3 py-2 hover:border-purple-400 transition-colors"
                             >
                               <span className="text-sm font-medium text-purple-900">{g.name}</span>
                               <span className="ml-auto">
-                                {meetingMarked.has(g.id) ? (
+                                {meetingMarked.has(`${period}:${g.id}`) ? (
                                   <CheckCircle2 className="w-4 h-4 text-purple-500" />
                                 ) : (
                                   <span className="text-xs font-medium text-purple-600">{t("markAttendance")}</span>
@@ -434,7 +434,7 @@ export default async function TeacherDashboardPage({
                           ))}
                           {/* Teachers without a homegroup may take any homegroup's register */}
                           {myHomegroups.length === 0 && (
-                            <HomegroupPicker locale={locale} period={meeting.period} groups={homegroupOptions} />
+                            <HomegroupPicker locale={locale} period={period} groups={homegroupOptions} />
                           )}
                         </div>
                       </div>

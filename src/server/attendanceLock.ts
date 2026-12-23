@@ -11,7 +11,7 @@ import {
   homegroupRegisterDue,
   type AttendanceLockWindow,
 } from "@/lib/attendanceLock";
-import { homegroupMeeting, isLessonCancelled, type HomegroupMeeting } from "@/lib/homegroupPeriod";
+import { dayMeeting, isLessonCancelled, type HomegroupMeeting } from "@/lib/homegroupPeriod";
 
 export interface PendingLesson {
   dateIso: string;
@@ -91,16 +91,21 @@ export async function getPendingAttendance(
   );
   const typeByDate = new Map<string, SpecialDayType>();
   const meetingByDate = new Map<string, HomegroupMeeting>();
+  const entriesByDate = new Map<string, typeof specials>();
   for (const sd of specials) {
     let cur = isoOf(sd.startDate);
     const end = isoOf(sd.endDate);
     let guard = 0;
     while (cur <= end && guard++ < 400) {
       typeByDate.set(cur, sd.type);
-      const meeting = homegroupMeeting(sd.type, sd.intercalaryMeetingPeriod);
-      if (meeting) meetingByDate.set(cur, meeting);
+      entriesByDate.set(cur, [...(entriesByDate.get(cur) ?? []), sd]);
       cur = addDaysIso(cur, 1);
     }
+  }
+  // A date may hold several homegroup periods (one calendar entry each).
+  for (const [iso, entries] of entriesByDate) {
+    const meeting = dayMeeting(entries);
+    if (meeting) meetingByDate.set(iso, meeting);
   }
 
   // School days = not a holiday and not a school event (those have no enforced
@@ -167,7 +172,7 @@ export async function getPendingAttendance(
     // Τμήματος») / on excursion days (P1) — unless someone already took it
     // (any teacher may) or the teacher is absent that day.
     if (isExcursion || meeting) {
-      const period = meeting ? meeting.period : 1;
+      for (const period of meeting ? meeting.periods : [1])
       for (const hg of homeroomGroups) {
         const due = homegroupRegisterDue({
           hasHomegroupRegister: true,

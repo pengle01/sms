@@ -299,7 +299,7 @@ export const attendanceRouter = createTRPCRouter({
       const day = utcMidnight(input.date);
       const isExcursion = (await getSpecialDayForDate(day)) === "EXCURSION";
       const meeting = isExcursion ? null : await getHomegroupMeetingForDate(day);
-      if (isExcursion ? input.period !== 1 : meeting?.period !== input.period) {
+      if (isExcursion ? input.period !== 1 : !meeting?.periods.includes(input.period)) {
         throw new TRPCError({ code: "BAD_REQUEST", message: NO_HOMEGROUP_PERIOD_MSG });
       }
 

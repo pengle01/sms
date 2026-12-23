@@ -132,7 +132,7 @@ export default async function TeacherSchedulePage({
   const periods = maxPeriod > 0 ? Array.from({ length: maxPeriod }, (_, i) => i + 1) : [];
 
   const markedSet = new Set<string>();
-  const meetingMarked = new Set<string>(); // "date:groupId"
+  const meetingMarked = new Set<string>(); // "date:period:groupId"
   const excursionMarked = new Set<string>(); // "date:groupId"
 
   if (!isFutureWeek) {
@@ -162,10 +162,10 @@ export default async function TeacherSchedulePage({
       for (const [iso, m] of dayMeetingMap) {
         queries.push(
           db.attendance.findMany({
-            where: { intercalaryGroupId: { in: myHomegroups.map((g) => g.id) }, intercalaryPeriod: m.period, date: utcMidnight(iso) },
-            select: { intercalaryGroupId: true },
-            distinct: ["intercalaryGroupId"],
-          }).then((rows) => { for (const r of rows) meetingMarked.add(`${iso}:${r.intercalaryGroupId}`); })
+            where: { intercalaryGroupId: { in: myHomegroups.map((g) => g.id) }, intercalaryPeriod: { in: m.periods }, date: utcMidnight(iso) },
+            select: { intercalaryGroupId: true, intercalaryPeriod: true },
+            distinct: ["intercalaryGroupId", "intercalaryPeriod"],
+          }).then((rows) => { for (const r of rows) meetingMarked.add(`${iso}:${r.intercalaryPeriod}:${r.intercalaryGroupId}`); })
         );
       }
     }
@@ -423,11 +423,11 @@ export default async function TeacherSchedulePage({
                             canMark ? (
                               <Link
                                 key={g.id}
-                                href={`/${locale}/teacher/attendance/mark?groupId=${g.id}&period=${meeting.period}&date=${dateStr}&intercalary=1`}
+                                href={`/${locale}/teacher/attendance/mark?groupId=${g.id}&period=${period}&date=${dateStr}&intercalary=1`}
                                 className="flex items-center gap-1 text-xs font-semibold text-purple-900 hover:underline"
                               >
                                 {g.name}
-                                {meetingMarked.has(`${dateStr}:${g.id}`) ? (
+                                {meetingMarked.has(`${dateStr}:${period}:${g.id}`) ? (
                                   <CheckCircle2 className="w-3 h-3 text-purple-600" />
                                 ) : (
                                   <ClipboardList className="w-3 h-3 text-purple-500" />
@@ -441,7 +441,7 @@ export default async function TeacherSchedulePage({
                           {canMark && myHomegroups.length === 0 && (
                             <HomegroupPicker
                               locale={locale}
-                              period={meeting.period}
+                              period={period}
                               date={dateStr}
                               groups={homegroupOptions}
                               compact

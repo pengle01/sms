@@ -1,7 +1,7 @@
 import { db } from "@/server/db";
 import { utcMidnight } from "@/lib/dates";
 import { getSchoolYear } from "@/lib/schoolConfig";
-import { homegroupMeeting, type HomegroupMeeting } from "@/lib/homegroupPeriod";
+import { dayMeeting, type HomegroupMeeting } from "@/lib/homegroupPeriod";
 import { configuredHolidayFor, type DateRange } from "@/lib/schoolYear";
 import { dutyDowFor } from "@/lib/dutyRoster";
 import type { SpecialDay, SpecialDayType } from "@/generated/prisma/client";
@@ -93,11 +93,12 @@ export async function getOnDutyDeputies(date: Date) {
 }
 
 /**
- * The date's homegroup meeting («Υπευθυνότητα Τμήματος»), if the admin set
- * one: inserted on an INTERCALARY day, replacing on a HOMEGROUP_PERIOD day.
+ * The date's homegroup periods («Υπευθυνότητα Τμήματος»), if the admin set
+ * any: inserted by an INTERCALARY entry, replacing by a HOMEGROUP_PERIOD one.
+ * A date may have several entries (e.g. two periods in a row).
  */
 export async function getHomegroupMeetingForDate(date: Date): Promise<HomegroupMeeting | null> {
-  const day = await db.specialDay.findFirst({
+  const entries = await db.specialDay.findMany({
     where: {
       type: { in: ["INTERCALARY", "HOMEGROUP_PERIOD"] },
       startDate: { lte: date },
@@ -105,7 +106,7 @@ export async function getHomegroupMeetingForDate(date: Date): Promise<HomegroupM
     },
     select: { type: true, intercalaryMeetingPeriod: true },
   });
-  return day ? homegroupMeeting(day.type, day.intercalaryMeetingPeriod) : null;
+  return dayMeeting(entries);
 }
 
 /** Build a date-string → SpecialDayType map for a whole week (Mon–Fri).
@@ -135,12 +136,9 @@ export function buildDayMeetingMap(
   weekDates: Date[]
 ): Map<string, HomegroupMeeting> {
   const map = new Map<string, HomegroupMeeting>();
-  for (const sd of specialDays) {
-    const meeting = homegroupMeeting(sd.type, sd.intercalaryMeetingPeriod);
-    if (!meeting) continue;
-    for (const d of weekDates) {
-      if (d >= sd.startDate && d <= sd.endDate) map.set(d.toISOString().slice(0, 10), meeting);
-    }
+  for (const d of weekDates) {
+    const meeting = dayMeeting(specialDays.filter((sd) => d >= sd.startDate && d <= sd.endDate));
+    if (meeting) map.set(d.toISOString().slice(0, 10), meeting);
   }
   return map;
 }
